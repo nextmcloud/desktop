@@ -102,13 +102,6 @@ bool OwncloudSetupWizard::bringWizardToFrontIfVisible()
 
 void OwncloudSetupWizard::startWizard()
 {
-    #ifdef Q_OS_MACOS
-    qCInfo(lcWizard) << "Real home:" << Utility::getRealHomeDirectory();
-    qCInfo(lcWizard) << "Qt home:" << QDir::homePath();
-    #endif
-
-    qCInfo(lcWizard) << "Initial localFolder:" << localFolder;
-
     AccountPtr account = AccountManager::createAccount();
     account->setCredentials(CredentialsFactory::create("dummy"));
     const auto defaultUrl =
@@ -120,6 +113,13 @@ void OwncloudSetupWizard::startWizard()
     _remoteFolder = Theme::instance()->defaultServerFolder();
     // remoteFolder may be empty, which means /
     QString localFolder = Theme::instance()->defaultClientFolder();
+
+    #ifdef Q_OS_MACOS
+    qCInfo(lcWizard) << "Real home:" << Utility::getRealHomeDirectory();
+    qCInfo(lcWizard) << "Qt home:" << QDir::homePath();
+    #endif
+
+    qCInfo(lcWizard) << "Initial localFolder:" << localFolder;
 
 #ifdef Q_OS_MACOS
     // The sandbox home is not a suitable external location for classic sync.
