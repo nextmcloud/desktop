@@ -110,9 +110,10 @@ void OwncloudSetupWizard::startWizard()
     _ocWizard->setAccount(account);
     _ocWizard->setOCUrl(account->url().toString());
 
-    _remoteFolder = Theme::instance()->defaultServerFolder();
     // remoteFolder may be empty, which means /
-    QString localFolder = Theme::instance()->defaultClientFolder();
+    _remoteFolder = Theme::instance()->defaultServerFolder();
+
+    QString localFolder;
 
     #ifdef Q_OS_MACOS
     qCInfo(lcWizard) << "Real home:" << Utility::getRealHomeDirectory();
@@ -137,10 +138,26 @@ void OwncloudSetupWizard::startWizard()
     _ocWizard->setProperty("localFolder", localFolder);
     {
         ConfigFile cfg;
+
         if (!cfg.overrideLocalDir().isEmpty()) {
-            _ocWizard->setProperty("localFolder", cfg.overrideLocalDir());
+            localFolder = cfg.overrideLocalDir();
+        } else {
+    #ifndef Q_OS_MACOS
+            localFolder = Theme::instance()->defaultClientFolder();
+
+            // if its a relative path, prepend with users home dir, otherwise use as absolute path
+            if (!QDir(localFolder).isAbsolute()) {
+                localFolder = QDir::homePath() + QLatin1Char('/') + localFolder;
+            }
+    #endif
         }
     }
+
+    _ocWizard->setProperty("localFolder", localFolder);
+
+    // remember the local folder to compare later if it changed, but clean first
+    _initLocalFolder = Utility::trailingSlashPath(QDir::fromNativeSeparators(localFolder));
+    _ocWizard->setRemoteFolder(_remoteFolder);
 
     // remember the local folder to compare later if it changed, but clean first
     _initLocalFolder = Utility::trailingSlashPath(QDir::fromNativeSeparators(localFolder));

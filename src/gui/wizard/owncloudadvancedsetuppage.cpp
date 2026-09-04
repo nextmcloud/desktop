@@ -194,11 +194,17 @@ void OwncloudAdvancedSetupPage::initializePage()
     auto goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(localFolder(), serverUrl(), FolderMan::GoodPathStrategy::AllowOnlyNewPath);
 #endif
     if (overrideLocalDir) {
-        ConfigFile cfg;
-        qCInfo(lcWizard) << "overrideLocalDir:" << cfg.overrideLocalDir();
-        goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(cfg.overrideLocalDir(), serverUrl(), FolderMan::GoodPathStrategy::AllowOverrideExistingPath);
-        qCInfo(lcWizard) << "goodLocalFolder AFTER overrideLocalDir:" << goodLocalFolder;
+        goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(
+            cfg.overrideLocalDir(),
+            serverUrl(),
+            FolderMan::GoodPathStrategy::AllowOverrideExistingPath);
+    } else if (!localFolder().isEmpty()) {
+        goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(
+            localFolder(),
+            serverUrl(),
+            FolderMan::GoodPathStrategy::AllowOnlyNewPath);
     }
+
     wizard()->setProperty("localFolder", goodLocalFolder);
 
     qCInfo(lcWizard) << "final wizard localFolder:" << wizard()->property("localFolder").toString();
@@ -661,21 +667,37 @@ void OwncloudAdvancedSetupPage::slotQuotaRetrievedWithError(QNetworkReply *reply
 qint64 OwncloudAdvancedSetupPage::availableLocalSpace() const
 {
     QString localDir = localFolder();
+
+    if (localDir.isEmpty()) {
+        return -1;
+    }
+
     const auto homeDirectory =
 #ifdef Q_OS_MACOS
         Utility::getRealHomeDirectory();
 #else
         QDir::homePath();
 #endif
-    QString path = !QDir(localDir).exists() && localDir.contains(homeDirectory) ? homeDirectory : localDir;
+    QString path = !QDir(localDir).exists() && localDir.contains(homeDirectory)
+        ? homeDirectory
+        : localDir;
+
     QStorageInfo storage(QDir::toNativeSeparators(path));
 
-    return storage.bytesAvailable();
+    return storage.isValid() ? storage.bytesAvailable() : -1;
 }
 
 QString OwncloudAdvancedSetupPage::checkLocalSpace(qint64 remoteSize) const
 {
-    return (availableLocalSpace()>remoteSize) ? QString() : tr("There isn't enough free space in the local folder!");
+    const auto localSpace = availableLocalSpace();
+
+    if (localSpace < 0 || remoteSize < 0) {
+        return {};
+    }
+
+    return localSpace > remoteSize
+        ? QString()
+        : tr("There isn't enough free space in the local folder!");
 }
 
 void OwncloudAdvancedSetupPage::slotStyleChanged()
