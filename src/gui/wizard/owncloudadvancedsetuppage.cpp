@@ -27,7 +27,6 @@
 #include <folderman.h>
 #include "creds/abstractcredentials.h"
 #include "networkjobs.h"
-#include "wizard/owncloudwizard.h"
 
 #ifdef BUILD_FILE_PROVIDER_MODULE
 #include "gui/macOS/fileprovider.h"
@@ -559,10 +558,19 @@ void OwncloudAdvancedSetupPage::slotSelectFolder()
 #else
         QDir::homePath();
 #endif
-    QString dir = QFileDialog::getExistingDirectory(nullptr, tr("Local Sync Folder"), homeDirectory);
-    if (!dir.isEmpty()) {
-        // TODO: remove when UX decision is made
-        refreshVirtualFilesAvailibility(dir);
+
+    const QString dir = QFileDialog::getExistingDirectory(
+        nullptr,
+        tr("Local Sync Folder"),
+        homeDirectory,
+        QFileDialog::ShowDirsOnly);
+
+    if (dir.isEmpty()) {
+        return;
+    }
+
+    // TODO: remove when UX decision is made
+    refreshVirtualFilesAvailibility(dir);
 
         wizard()->setProperty("localFolder", dir);
     }
