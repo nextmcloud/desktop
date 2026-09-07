@@ -193,20 +193,10 @@ void OwncloudAdvancedSetupPage::initializePage()
     auto goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(localFolder(), serverUrl(), FolderMan::GoodPathStrategy::AllowOnlyNewPath);
 #endif
     if (overrideLocalDir) {
-        goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(
-            cfg.overrideLocalDir(),
-            serverUrl(),
-            FolderMan::GoodPathStrategy::AllowOverrideExistingPath);
-    } else if (!localFolder().isEmpty()) {
-        goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(
-            localFolder(),
-            serverUrl(),
-            FolderMan::GoodPathStrategy::AllowOnlyNewPath);
+        goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(cfg.overrideLocalDir(), serverUrl(), FolderMan::GoodPathStrategy::AllowOverrideExistingPath);
     }
 
     wizard()->setProperty("localFolder", goodLocalFolder);
-
-    qCInfo(lcWizard) << "final wizard localFolder:" << wizard()->property("localFolder").toString();
 
     // call to init label
     updateStatus();
@@ -407,8 +397,6 @@ void OwncloudAdvancedSetupPage::updateStatus()
         errorStr = spaceError;
     }
     setErrorString(errorStr);
-
-    emit completeChanged();
 }
 
 void OwncloudAdvancedSetupPage::setResolutionGuiVisible(bool value)
@@ -559,18 +547,11 @@ void OwncloudAdvancedSetupPage::slotSelectFolder()
         QDir::homePath();
 #endif
 
-    const QString dir = QFileDialog::getExistingDirectory(
-        nullptr,
-        tr("Local Sync Folder"),
-        homeDirectory,
-        QFileDialog::ShowDirsOnly);
+    const QString dir = QFileDialog::getExistingDirectory(nullptr, tr("Local Sync Folder"), homeDirectory, QFileDialog::ShowDirsOnly);
 
-    if (dir.isEmpty()) {
-        return;
-    }
-
-    // TODO: remove when UX decision is made
-    refreshVirtualFilesAvailibility(dir);
+    if (!dir.isEmpty()) {
+        // TODO: remove when UX decision is made
+        refreshVirtualFilesAvailibility(dir);
 
         wizard()->setProperty("localFolder", dir);
     }
