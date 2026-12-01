@@ -23,6 +23,8 @@
 #include "theme.h"
 #include "urischemehandler.h"
 
+#include "nmcdesignpalette.h"
+
 #if defined(BUILD_UPDATER)
 #include "updater/ocupdater.h"
 #endif
@@ -448,6 +450,19 @@ Application::Application(int &argc, char **argv)
     }
 
     setQuitOnLastWindowClosed(false);
+
+    // NMC OneExperience Design System
+    const auto applyOdsPalette = [this]() {
+        const auto palette = NmcDesignPalette::create(QApplication::palette(), _theme->darkMode());
+
+        if (QApplication::palette() != palette) {
+            QApplication::setPalette(palette);
+        }
+    };
+
+    connect(_theme, &Theme::darkModeChanged, this, applyOdsPalette, Qt::QueuedConnection);
+
+    applyOdsPalette();
 
     // Setting up the gui class will allow tray notifications for the
     // setup that follows, like folder setup

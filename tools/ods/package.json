@@ -1,0 +1,18 @@
+{
+  "name": "ods",
+  "version": "1.0.0",
+  "description": "ODS design token generator for MagentaCLOUD Desktop",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "generate": "node generate-tokens.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@telekom-ods/design-tokens": "3.1.2"
+  },
+  "private": true
+}

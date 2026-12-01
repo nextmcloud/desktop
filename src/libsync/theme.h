@@ -66,6 +66,10 @@ class OWNCLOUDSYNC_EXPORT Theme : public QObject
 
     Q_PROPERTY(QVariantMap systemPalette READ systemPalette NOTIFY systemPaletteChanged)
     Q_PROPERTY(bool darkMode READ darkMode NOTIFY darkModeChanged)
+
+    // NMC OneExperience Design System
+    Q_PROPERTY(QVariantMap odsColors READ odsColors NOTIFY darkModeChanged)
+    Q_PROPERTY(QVariantMap odsMetrics READ odsMetrics CONSTANT)
 public:
     enum CustomMediaType {
         oCSetupTop, // ownCloud connect page
@@ -633,6 +637,10 @@ public:
 
     [[nodiscard]] QVariantMap systemPalette() const;
     [[nodiscard]] bool darkMode() const;
+
+    // NMC OneExperience Design System
+    [[nodiscard]] QVariantMap odsColors() const;
+    [[nodiscard]] QVariantMap odsMetrics() const;
 
     /**
      * Display legacy import dialog

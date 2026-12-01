@@ -262,6 +262,19 @@ add_library(nextcloudsync SHARED ${libsync_SRCS})
 add_library(Nextcloud::sync ALIAS nextcloudsync)
 nextcloud_add_windows_version_resource(nextcloudsync)
 
+# NMC OneExperience Design System
+target_sources(nextcloudsync PRIVATE
+    nmcdesigntokens.h
+    nmcdesigntokens.cpp
+    nmcdesignpalette.h
+    nmcdesignpalette.cpp
+    ${CMAKE_SOURCE_DIR}/theme/nmcods.qrc
+)
+
+set_target_properties(nextcloudsync PROPERTIES
+    AUTORCC ON
+)
+
 target_link_libraries(nextcloudsync
   PUBLIC
   Nextcloud::csync

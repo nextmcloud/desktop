@@ -6,8 +6,9 @@
 #include "settingsswitch.h"
 
 #include <QColor>
-#include <QPainter>
 #include <QPaintEvent>
+#include <QPainter>
+#include <QPalette>
 #include <QPen>
 #include <QSizePolicy>
 
@@ -48,8 +49,12 @@ void SettingsSwitch::paintEvent(QPaintEvent *event)
     const auto y = (height() - trackHeight) / 2.0;
     const QRectF trackRect{x, y, trackWidth, trackHeight};
 
-    auto trackColor = isChecked() ? QColor(0, 103, 158) : QColor(107, 107, 107);
-    auto knobColor = QColor(255, 255, 255);
+    const auto colorGroup = isEnabled() ? QPalette::Active : QPalette::Disabled;
+
+    auto trackColor = palette().color(colorGroup, isChecked() ? QPalette::Highlight : QPalette::Mid);
+
+    auto knobColor = palette().color(QPalette::Active, isChecked() ? QPalette::HighlightedText : QPalette::Base);
+
     auto knobShadowColor = QColor(0, 0, 0, 38);
     if (!isEnabled()) {
         trackColor.setAlphaF(isChecked() ? 0.45 : 0.35);

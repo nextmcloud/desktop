@@ -6,9 +6,10 @@
 
 #include "theme.h"
 #include "common/utility.h"
-#include "version.h"
-#include "configfile.h"
 #include "common/vfs.h"
+#include "configfile.h"
+#include "nmcdesigntokens.h"
+#include "version.h"
 
 #include <QtCore>
 #ifndef TOKEN_AUTH_ONLY
@@ -1147,6 +1148,16 @@ QVariantMap Theme::systemPalette() const
         { QStringLiteral("linkVisited"), systemPalette.linkVisited().color() },
         { QStringLiteral("shadow"), systemPalette.shadow().color() },
     };
+}
+
+QVariantMap Theme::odsColors() const
+{
+    return NmcDesignTokens::colors(darkMode());
+}
+
+QVariantMap Theme::odsMetrics() const
+{
+    return NmcDesignTokens::metrics();
 }
 
 bool Theme::darkMode() const
