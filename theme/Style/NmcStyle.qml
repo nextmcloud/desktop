@@ -292,6 +292,24 @@ QtObject {
     readonly property int radiusFull:
         metric("radiusFull", 999)
 
+    // Button shape
+    readonly property int pillButtonRadius: radiusFull
+
+    readonly property int buttonHorizontalPadding: spacingLarge
+
+    readonly property int buttonVerticalPadding: spacingMedium
+
+    function buttonRadius(width, height) {
+        return Math.max(
+            0,
+            Math.min(
+                pillButtonRadius,
+                width / 2,
+                height / 2
+            )
+        );
+    }
+
     // Spacing
     readonly property int spacingNone:
         metric("spacingComponent0", 0)

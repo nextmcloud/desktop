@@ -148,6 +148,8 @@ set(client_SRCS
     selectivesyncdialog.cpp
     settingsdialog.h
     settingsdialog.cpp
+    nmcwidgetstyle.h
+    nmcwidgetstyle.cpp
     settingspanelstyle.h
     settingspanelstyle.cpp
     settingsswitch.h

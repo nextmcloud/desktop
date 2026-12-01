@@ -16,8 +16,9 @@
 
 #include "application.h"
 #include "cocoainitializer.h"
-#include "theme.h"
 #include "common/utility.h"
+#include "nmcwidgetstyle.h"
+#include "theme.h"
 
 #if defined(BUILD_UPDATER)
 #include "updater/updater.h"
@@ -104,9 +105,8 @@ static int runApplication(int argc, char **argv)
 
     OCC::Application app(argc, argv);
 
-    if (!widgetsStyle.isEmpty()) {
-        QApplication::setStyle(QStyleFactory::create(widgetsStyle));
-    }
+    // NMC OneExperience Design System
+    NmcWidgetStyle::install(widgetsStyle);
 
 #ifndef Q_OS_WIN
     signal(SIGPIPE, SIG_IGN);
