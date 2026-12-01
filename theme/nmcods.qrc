@@ -3,6 +3,7 @@
         <file alias="light.json">ods/light.json</file>
         <file alias="dark.json">ods/dark.json</file>
         <file alias="foundation.json">ods/foundation.json</file>
+        <file alias="typography.json">ods/typography.json</file>
         <file alias="metadata.json">ods/metadata.json</file>
         <file alias="LICENSE">ods/LICENSE</file>
     </qresource>

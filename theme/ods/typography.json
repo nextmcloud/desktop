@@ -1,0 +1,162 @@
+{
+  "body-l": {
+    "fontWeight": 700,
+    "fontSize": "1.25rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.2,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "body-m-bold": {
+    "fontWeight": 700,
+    "fontSize": "1rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "body-m-regular": {
+    "fontWeight": 500,
+    "fontSize": "1rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "body-s-bold": {
+    "fontWeight": 700,
+    "fontSize": "0.875rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "body-s-regular": {
+    "fontWeight": 500,
+    "fontSize": "0.875rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "display": {
+    "fontWeight": 700,
+    "fontSize": "clamp(4.5rem, 2.4948vw + 3.7547rem, 6rem)",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "link-l": {
+    "fontWeight": 700,
+    "fontSize": "1.25rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "link-m-bold": {
+    "fontWeight": 700,
+    "fontSize": "1rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "link-m-regular": {
+    "fontWeight": 500,
+    "fontSize": "1rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "link-paragraph": {
+    "fontWeight": 500,
+    "fontSize": "1.25rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "link-s-bold": {
+    "fontWeight": 700,
+    "fontSize": "0.875rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "link-s-regular": {
+    "fontWeight": 500,
+    "fontSize": "0.875rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.25,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "microcopy-bold": {
+    "fontWeight": 700,
+    "fontSize": "0.75rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.3,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "microcopy-regular": {
+    "fontWeight": 500,
+    "fontSize": "0.75rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.3,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "paragraph": {
+    "fontWeight": 500,
+    "fontSize": "1.25rem",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1.3,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "subtitle": {
+    "fontWeight": 700,
+    "fontSize": "clamp(1.375rem, 0.2079vw + 1.3129rem, 1.5rem)",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "title-l": {
+    "fontWeight": 700,
+    "fontSize": "clamp(2rem, 2.4948vw + 1.2547rem, 3.5rem)",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "title-m": {
+    "fontWeight": 700,
+    "fontSize": "clamp(1.75rem, 2.079vw + 1.1289rem, 3rem)",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "title-s": {
+    "fontWeight": 700,
+    "fontSize": "clamp(1.5rem, 0.8316vw + 1.2516rem, 2rem)",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  },
+  "title-xl": {
+    "fontWeight": 700,
+    "fontSize": "clamp(3rem, 2.4948vw + 2.2547rem, 4.5rem)",
+    "fontFamily": "TeleNeo Var",
+    "lineHeight": 1,
+    "letterSpacing": "0",
+    "textDecoration": "none"
+  }
+}

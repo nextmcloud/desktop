@@ -1160,6 +1160,11 @@ QVariantMap Theme::odsMetrics() const
     return NmcDesignTokens::metrics();
 }
 
+QVariantMap Theme::odsTypography() const
+{
+    return NmcDesignTokens::typography();
+}
+
 bool Theme::darkMode() const
 {
     connectToPaletteSignal();

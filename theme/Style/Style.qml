@@ -11,8 +11,8 @@ QtObject {
     readonly property bool darkMode: Theme.darkMode
 
     // Colors
-    readonly property color ncBlue: Theme.wizardHeaderBackgroundColor
-    readonly property color ncHeaderTextColor: Theme.wizardHeaderTitleColor
+    readonly property color ncBlue: NmcStyle.accent
+    readonly property color ncHeaderTextColor: NmcStyle.textOnAccent
     readonly property color accentColor: UserModel.currentUser ? UserModel.currentUser.accentColor : ncBlue
 
     readonly property color currentUserHeaderColor: UserModel.currentUser ? UserModel.currentUser.headerColor : ncBlue
@@ -21,44 +21,44 @@ QtObject {
                                                                            : Qt.darker(currentUserHeaderColor, 1.5)
 
     // Account wizard colors
-    readonly property color wizardWindowBackground: darkMode ? "#202124" : "#ffffff"
-    readonly property color wizardPrimaryText: darkMode ? "#f1f3f4" : "#111111"
-    readonly property color wizardSecondaryText: darkMode ? Qt.rgba(1, 1, 1, 0.68) : Qt.rgba(0, 0, 0, 0.62)
-    readonly property color wizardPlaceholderText: darkMode ? Qt.rgba(1, 1, 1, 0.50) : Qt.rgba(0, 0, 0, 0.50)
-    readonly property color wizardDisabledText: "#8a949c"
-    readonly property color wizardFieldBackground: darkMode ? "#292a2d" : "#ffffff"
-    readonly property color wizardFieldBorder: darkMode ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(0, 0, 0, 0.24)
-    readonly property color wizardRowBackground: darkMode ? "#292d30" : "#f5f8fa"
-    readonly property color wizardRowBorder: darkMode ? "#3c454c" : "#e1e8ee"
-    readonly property color wizardRowDisabledBackground: darkMode ? "#252729" : "#fafafa"
-    readonly property color wizardRowDisabledBorder: darkMode ? "#343a3f" : "#edf1f4"
-    readonly property color wizardSelectedBackground: darkMode ? "#263b4a" : "#eef5fb"
-    readonly property color wizardSelectedBorder: darkMode ? "#365b73" : "#d8e7f1"
-    readonly property color wizardRadioAccent: darkMode ? "#4da3d4" : "#0076b5"
-    readonly property color wizardRadioDisabled: darkMode ? "#65727a" : "#b7c0c7"
-    readonly property color wizardSecondaryButtonBackground: darkMode ? "#303b43" : "#e7eef4"
-    readonly property color wizardSecondaryButtonPressed: darkMode ? "#394852" : "#dce8f0"
-    readonly property color wizardSecondaryButtonBorder: darkMode ? "#4a5963" : "#d5e0e7"
-    readonly property color wizardDisabledButtonBackground: darkMode ? "#292f33" : "#eef3f7"
-    readonly property color wizardDisabledButtonBorder: darkMode ? "#39434a" : "#dde7ee"
-    readonly property color wizardPrimaryButtonBackground: "#2b659a"
-    readonly property color wizardPrimaryButtonPressed: "#245783"
-    readonly property color wizardWarningBorder: darkMode ? "#d99832" : "#b36b00"
-    readonly property color wizardWarningText: darkMode ? "#f2b84b" : "#8a5200"
-    readonly property color wizardErrorBorder: darkMode ? "#e06c75" : "#d84b4b"
-    readonly property color wizardErrorText: darkMode ? "#ff7b86" : "#b00020"
-    readonly property color wizardAvatarPlaceholder: darkMode ? "#3b464d" : "#dfe8ee"
-    readonly property color wizardSelectedText: "#ffffff"
-    readonly property color listItemHoverBackground: darkMode ? "#3a3a3a" : "#f2f2f2"
+    readonly property color wizardWindowBackground: NmcStyle.background
+    readonly property color wizardPrimaryText: NmcStyle.text
+    readonly property color wizardSecondaryText: NmcStyle.textRecessive
+    readonly property color wizardPlaceholderText: NmcStyle.textRecessive
+    readonly property color wizardDisabledText: NmcStyle.disabledText
+    readonly property color wizardFieldBackground: NmcStyle.fieldBackground
+    readonly property color wizardFieldBorder: NmcStyle.fieldBorder
+    readonly property color wizardRowBackground: NmcStyle.rowBackground
+    readonly property color wizardRowBorder: NmcStyle.rowBorder
+    readonly property color wizardRowDisabledBackground: NmcStyle.rowDisabledBackground
+    readonly property color wizardRowDisabledBorder: NmcStyle.rowDisabledBorder
+    readonly property color wizardSelectedBackground: NmcStyle.selectedBackground
+    readonly property color wizardSelectedBorder: NmcStyle.selectedBorder
+    readonly property color wizardRadioAccent: NmcStyle.accent
+    readonly property color wizardRadioDisabled: NmcStyle.disabledAccent
+    readonly property color wizardSecondaryButtonBackground: NmcStyle.secondaryButtonBackground
+    readonly property color wizardSecondaryButtonPressed: NmcStyle.secondaryButtonPressed
+    readonly property color wizardSecondaryButtonBorder: NmcStyle.secondaryButtonBorder
+    readonly property color wizardDisabledButtonBackground: NmcStyle.disabledButtonBackground
+    readonly property color wizardDisabledButtonBorder: NmcStyle.disabledButtonBorder
+    readonly property color wizardPrimaryButtonBackground: NmcStyle.primaryButtonBackground
+    readonly property color wizardPrimaryButtonPressed: NmcStyle.primaryButtonPressed
+    readonly property color wizardWarningBorder: NmcStyle.warning
+    readonly property color wizardWarningText: NmcStyle.warning
+    readonly property color wizardErrorBorder: NmcStyle.error
+    readonly property color wizardErrorText: NmcStyle.error
+    readonly property color wizardAvatarPlaceholder: NmcStyle.backgroundSubtle
+    readonly property color wizardSelectedText: NmcStyle.textOnAccent
+    readonly property color listItemHoverBackground: NmcStyle.backgroundHover
 
     // ErrorBox colors
-    readonly property color errorBoxBackgroundColor: Qt.rgba(0.89, 0.18, 0.18, 1)
-    readonly property int errorBoxStripeWidth: 4
+    readonly property color errorBoxBackgroundColor: NmcStyle.error
+    readonly property int errorBoxStripeWidth: NmcStyle.extraThickBorderWidth
 
     // InfoBox colors
-    readonly property color infoBoxBackgroundColor: Qt.rgba(0, 0.51, 0.79, 0.1)
-    readonly property int infoBoxBorderWidth: 1
-    readonly property color infoBoxBorderColor: Qt.rgba(0, 0.51, 0.79, 1)
+    readonly property color infoBoxBackgroundColor: NmcStyle.infoSubtle
+    readonly property int infoBoxBorderWidth: NmcStyle.normalBorderWidth
+    readonly property color infoBoxBorderColor: NmcStyle.info
 
     // Fonts
     // We are using pixel size because this is cross platform comparable, point size isn't
@@ -72,12 +72,12 @@ QtObject {
     // Dimensions and sizes
     property int trayWindowWidth: variableSize(400)
     // text input and main windows radius
-    property int trayWindowRadius: 10
+    property int trayWindowRadius: NmcStyle.radiusSmall
     // dropdown menus radius
-    property int halfTrayWindowRadius: 5
-    property int trayWindowBorderWidth: variableSize(1)
+    property int halfTrayWindowRadius: NmcStyle.radiusExtraSmall
+    property int trayWindowBorderWidth: NmcStyle.normalBorderWidth
     property int trayWindowHeaderHeight: variableSize(50)
-    property int trayHorizontalMargin: 10
+    property int trayHorizontalMargin: NmcStyle.spacingStandard
     property int trayModalWidth: 380
     property int trayModalHeight: 490
     property int trayAccountPopupWidth: variableSize(300)
@@ -85,24 +85,24 @@ QtObject {
     property int trayAccountAppsMenuWidth: variableSize(220)
     property int trayNotificationActionsMenuWidth: variableSize(160)
     property int trayAccountPopupRowHeight: variableSize(44)
-    property int trayAccountPopupTopPadding: 4
+    property int trayAccountPopupTopPadding: NmcStyle.spacingSmall
     property int trayAccountPopupActionHeight: variableSize(26)
     property int trayAccountPopupPreviewActionHeight: variableSize(52)
     property int trayAccountPopupDetailedPreviewActionHeight: variableSize(58)
     property int trayAccountPopupCompactSeparatorHeight: variableSize(5)
-    property int trayAccountPopupActionVerticalPadding: 8
+    property int trayAccountPopupActionVerticalPadding: NmcStyle.spacingMedium
     property int trayAccountPopupAvatarSize: variableSize(30)
-    property int trayAccountPopupHoverMargin: 5
-    property int trayAccountPopupAccountHoverVerticalMargin: 4
-    property int trayAccountPopupHoverRadius: 5
-    property int trayAccountPopupRowPadding: 12
-    property int trayAccountPopupRowSpacing: 10
+    property int trayAccountPopupHoverMargin: NmcStyle.spacingSmall
+    property int trayAccountPopupAccountHoverVerticalMargin: NmcStyle.spacingSmall
+    property int trayAccountPopupHoverRadius: NmcStyle.radiusExtraSmall
+    property int trayAccountPopupRowPadding: NmcStyle.spacingStandard
+    property int trayAccountPopupRowSpacing: NmcStyle.spacingStandard
     property real trayAccountPopupRowHoverOpacity: 0.07
     property int trayAccountPopupHoverAnimationDuration: 80
     property int trayAccountPopupPrimaryFontSize: topLinePixelSize
     property int trayAccountPopupSecondaryFontSize: subLinePixelSize
     property int trayAccountPopupChevronFontSize: 18
-    property int trayAccountPopupSyncIconSize: 16
+    property int trayAccountPopupSyncIconSize: NmcStyle.smallIconSize
     property int filesActionsWidth: 380
     property int filesActionsHeight: 350
     property int trayListItemIconSize: accountAvatarSize
@@ -113,16 +113,16 @@ QtObject {
                                                     // images, which will work so long as the thumbnails are left aligned
 
     property int standardSpacing: trayHorizontalMargin
-    property int smallSpacing: 5
-    property int extraSmallSpacing: 2
+    property int smallSpacing: NmcStyle.spacingSmall
+    property int extraSmallSpacing: NmcStyle.spacingExtraSmall
     property int extraExtraSmallSpacing: 1
 
     property int iconButtonWidth: 36
-    property int standardPrimaryButtonHeight: 40
-    readonly property int smallIconSize: 16
-    readonly property int extraSmallIconSize: 8
+    property int standardPrimaryButtonHeight: NmcStyle.standardControlHeight
+    readonly property int smallIconSize: NmcStyle.smallIconSize
+    readonly property int extraSmallIconSize: NmcStyle.extraSmallIconSize
 
-    readonly property int wizardWindowMargin: 24
+    readonly property int wizardWindowMargin: NmcStyle.spacingSection
     readonly property int wizardWindowTopMargin: standardSpacing
     readonly property int wizardFooterButtonHeight: iconButtonWidth
     readonly property int wizardButtonHorizontalPadding: 18
@@ -135,7 +135,7 @@ QtObject {
     readonly property int wizardSectionSpacing: trayAccountPopupRowPadding
     readonly property int wizardDialogMaximumWidth: 420
     readonly property int wizardDialogSpacing: wizardSectionSpacing + extraSmallSpacing
-    readonly property int wizardDialogRadius: wizardSectionSpacing
+    readonly property int wizardDialogRadius: NmcStyle.radiusMedium
     readonly property int wizardBodyFontPixelSize: pixelSize + extraSmallSpacing
     readonly property int wizardTextInputHorizontalPadding: trayAccountPopupRowPadding
     readonly property int wizardTextInputVerticalPadding: trayAccountPopupActionVerticalPadding
@@ -182,7 +182,7 @@ QtObject {
     readonly property int assistantConversationPickerLeftPadding: wizardSectionSpacing
     readonly property int assistantConversationPickerRightPadding: standardPrimaryButtonHeight
     readonly property int assistantControlFontPixelSize: pixelSize + 3
-    readonly property int assistantPopupPadding: 4
+    readonly property int assistantPopupPadding: NmcStyle.spacingSmall
     readonly property int assistantConversationMaximumVisibleItems: 6
     readonly property int assistantExpandedIndicatorRotation: 180
     readonly property real assistantDisabledOpacity: 0.45
@@ -194,31 +194,31 @@ QtObject {
 
     property int minActivityHeight: variableSize(32)
 
-    property int minimumScrollBarWidth: 12
+    property int minimumScrollBarWidth: NmcStyle.scrollBarWidth
     property real minimumScrollBarThumbSize: 0
     property int currentAccountButtonRadius: 2
 
-    property int normalBorderWidth: 1
-    property int thickBorderWidth: 2
-    property int veryRoundedButtonRadius: 100
-    property int mediumRoundedButtonRadius: 8
-    property int slightlyRoundedButtonRadius: 5
+    property int normalBorderWidth: NmcStyle.normalBorderWidth
+    property int thickBorderWidth: NmcStyle.thickBorderWidth
+    property int veryRoundedButtonRadius: NmcStyle.radiusFull
+    property int mediumRoundedButtonRadius: NmcStyle.radiusSmall
+    property int slightlyRoundedButtonRadius: NmcStyle.radiusExtraSmall
     property double hoverOpacity: 0.7
 
     property url stateOnlineImageSource: Theme.stateOnlineImageSource
     property url stateOfflineImageSource: Theme.stateOfflineImageSource
 
     property int accountAvatarSize: (trayWindowHeaderHeight - 16)
-    property int accountAvatarStateIndicatorSize: 16
-    property int folderStateIndicatorSize: 16
+    property int accountAvatarStateIndicatorSize: NmcStyle.smallIconSize
+    property int folderStateIndicatorSize: NmcStyle.smallIconSize
     property int accountLabelWidth: 128
 
     property int trayFoldersMenuButtonStateIndicatorBottomOffset: 5
 
     property int activityListButtonWidth: 42
-    property int activityListButtonHeight: 32
+    property int activityListButtonHeight: NmcStyle.mediumControlHeight
     property int activityListButtonIconSize: 18
-    property int minimumActivityItemHeight: 24
+    property int minimumActivityItemHeight: NmcStyle.smallControlHeight
 
     property int talkReplyTextFieldPreferredHeight: 34
     property int talkReplyTextFieldPreferredWidth: 250
@@ -227,18 +227,18 @@ QtObject {
     property int activityItemActionSecondaryButtonMinWidth: 80
 
     property int callNotificationPrimaryButtonMinWidth: 100
-    property int callNotificationPrimaryButtonMinHeight: 40
+    property int callNotificationPrimaryButtonMinHeight: NmcStyle.standardControlHeight
 
     property int roundButtonBackgroundVerticalMargins: 10
     property int roundedButtonBackgroundVerticalMargins: 5
 
-    property int userStatusEmojiSize: 8
-    property int userStatusAnchorsMargin: 2
+    property int userStatusEmojiSize: NmcStyle.extraSmallIconSize
+    property int userStatusAnchorsMargin: NmcStyle.spacingExtraSmall
     property int accountServerAnchorsMargin: 10
-    property int accountLabelsSpacing: 4
+    property int accountLabelsSpacing: NmcStyle.spacingSmall
     property int accountsServerMargin: 6
     property int accountLabelsAnchorsMargin: 5
-    property int accountLabelsLayoutMargin: 12
+    property int accountLabelsLayoutMargin: NmcStyle.spacingStandard
     property int accountLabelsLayoutTopMargin: 10
 
     // unified search constants
@@ -260,27 +260,27 @@ QtObject {
     readonly property int unifiedSearchItemHeight: Math.max(44,
         unifiedSearchResultTitleFontSize * 2 + unifiedSearchResultTextSpacing + 8)
     readonly property int unifiedSearchResultTextLeftMargin: 18
-    readonly property int unifiedSearchResultTextRightMargin: 16
+    readonly property int unifiedSearchResultTextRightMargin: NmcStyle.spacingLarge
     readonly property int unifiedSearchResultIconWidth: trayListItemIconSize * (1 - thumbnailImageSizeReduction)
     readonly property int unifiedSearchResultSmallIconWidth: trayListItemIconSize * (1 - thumbnailImageSizeReduction * 2)
-    readonly property int unifiedSearchResultIconLeftMargin: 12
+    readonly property int unifiedSearchResultIconLeftMargin: NmcStyle.spacingStandard
     readonly property int unifiedSearchResultTitleFontSize: pixelSize + extraSmallSpacing
     readonly property int unifiedSearchResultSublineFontSize: unifiedSearchResultTitleFontSize
     readonly property int unifiedSearchResultTextSpacing: extraSmallSpacing
-    readonly property int unifiedSearchResultSectionItemLeftPadding: 16
-    readonly property int unifiedSearchResultSectionItemVerticalPadding: 8
+    readonly property int unifiedSearchResultSectionItemLeftPadding: NmcStyle.spacingLarge
+    readonly property int unifiedSearchResultSectionItemVerticalPadding: NmcStyle.spacingMedium
     readonly property int unifiedSearchResultNothingFoundHorizontalMargin: 10
-    readonly property int unifiedSearchInputContainerHeight: 40
-    readonly property int unifiedSearchInputIconSize: 24
-    readonly property int unifiedSearchInputHorizontalPadding: 8
-    readonly property int unifiedSearchInputControlInset: 4
+    readonly property int unifiedSearchInputContainerHeight: NmcStyle.standardControlHeight
+    readonly property int unifiedSearchInputIconSize: NmcStyle.mediumIconSize
+    readonly property int unifiedSearchInputHorizontalPadding: NmcStyle.spacingMedium
+    readonly property int unifiedSearchInputControlInset: NmcStyle.spacingSmall
     readonly property int unifiedSearchPlaceholderViewTitleFontPixelSize: pixelSize * 1.25
     readonly property int unifiedSearchPlaceholderViewSublineFontPixelSize: subLinePixelSize * 1.25
 
-    readonly property int radioButtonCustomMarginLeftInner: 4
+    readonly property int radioButtonCustomMarginLeftInner: NmcStyle.spacingSmall
     readonly property int radioButtonCustomMarginLeftOuter: 5
     readonly property int radioButtonCustomRadius: 9
-    readonly property int radioButtonIndicatorSize: 16
+    readonly property int radioButtonIndicatorSize: NmcStyle.smallIconSize
 
     readonly property var fontMetrics: FontMetrics {}
 
@@ -303,14 +303,14 @@ QtObject {
     property int progressBarPreferredHeight: 9
 
     property int progressBarWidth: 100
-    property int progressBarBackgroundHeight: 8
-    property int progressBarContentHeight: 8
-    property int progressBarRadius: 4
-    property int progressBarContentBorderWidth: 1
-    property int progressBarBackgroundBorderWidth: 1
+    property int progressBarBackgroundHeight: NmcStyle.progressBarHeight
+    property int progressBarContentHeight: NmcStyle.progressBarHeight
+    property int progressBarRadius: Math.round(progressBarBackgroundHeight / 2)
+    property int progressBarContentBorderWidth: NmcStyle.normalBorderWidth
+    property int progressBarBackgroundBorderWidth: NmcStyle.normalBorderWidth
 
     property int newActivitiesButtonWidth: 150
-    property int newActivitiesButtonHeight: 40
+    property int newActivitiesButtonHeight: NmcStyle.standardControlHeight
 
     property real newActivitiesBgNormalOpacity: 0.8
     property real newActivitiesBgHoverOpacity: 1.0

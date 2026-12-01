@@ -24,6 +24,7 @@
 #include "urischemehandler.h"
 
 #include "nmcdesignpalette.h"
+#include "nmcdesigntokens.h"
 
 #if defined(BUILD_UPDATER)
 #include "updater/ocupdater.h"
@@ -450,6 +451,9 @@ Application::Application(int &argc, char **argv)
     }
 
     setQuitOnLastWindowClosed(false);
+
+    // Validate ODS typography resources.
+    (void)NmcDesignTokens::isTypographyValid();
 
     // NMC OneExperience Design System
     const auto applyOdsPalette = [this]() {

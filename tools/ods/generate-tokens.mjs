@@ -163,6 +163,89 @@ function generateFoundation() {
     return foundation;
 }
 
+function generateTypography() {
+    const sourceFile = path.join(
+        packageDir,
+        'dist/chunks/typography-tokens.css'
+    );
+
+    const source = fs.readFileSync(sourceFile, 'utf8');
+    const typography = {};
+
+    const pattern =
+        /--([\w-]+)-(font-weight|font-size|font-family|line-height|letter-spacing|text-decoration)\s*:\s*([^;]+);/g;
+
+    for (const match of source.matchAll(pattern)) {
+        const [, role, property, rawValue] = match;
+
+        const value = rawValue.trim();
+
+        typography[role] ??= {};
+
+        switch (property) {
+            case 'font-weight':
+                typography[role].fontWeight = Number(value);
+                break;
+
+            case 'font-size':
+                typography[role].fontSize = value;
+                break;
+
+            case 'font-family':
+                typography[role].fontFamily =
+                    value.replace(/^['"]|['"]$/g, '');
+                break;
+
+            case 'line-height':
+                typography[role].lineHeight = Number(value);
+                break;
+
+            case 'letter-spacing':
+                typography[role].letterSpacing = value;
+                break;
+
+            case 'text-decoration':
+                typography[role].textDecoration = value;
+                break;
+        }
+    }
+
+    const requiredRoles = [
+        'body-s-regular',
+        'body-s-bold',
+        'body-m-regular',
+        'body-m-bold',
+        'microcopy-regular',
+        'microcopy-bold',
+        'subtitle'
+    ];
+
+    for (const role of requiredRoles) {
+        if (!typography[role]) {
+            throw new Error(
+                `Missing typography role: ${role}`
+            );
+        }
+    }
+
+    for (const [role, values] of Object.entries(typography)) {
+        if (
+            !Number.isFinite(values.fontWeight) ||
+            !Number.isFinite(values.lineHeight) ||
+            !values.fontFamily ||
+            !values.fontSize ||
+            values.letterSpacing === undefined ||
+            !values.textDecoration
+        ) {
+            throw new Error(
+                `Incomplete typography token: ${role}`
+            );
+        }
+    }
+
+    return typography;
+}
+
 function writeJson(fileName, data) {
     const sortedData = Object.fromEntries(
         Object.entries(data).sort(
@@ -186,12 +269,14 @@ function writeJson(fileName, data) {
 const light = generatePalette('light');
 const dark = generatePalette('dark');
 const foundation = generateFoundation();
+const typography = generateTypography();
 
 fs.mkdirSync(outputDir, { recursive: true });
 
 writeJson('light.json', light);
 writeJson('dark.json', dark);
 writeJson('foundation.json', foundation);
+writeJson('typography.json', typography);
 
 writeJson('metadata.json', {
     source: packageInfo.name,
