@@ -124,12 +124,12 @@ QtObject {
 
     readonly property int wizardWindowMargin: NmcStyle.spacingSection
     readonly property int wizardWindowTopMargin: standardSpacing
-    readonly property int wizardFooterButtonHeight: iconButtonWidth
-    readonly property int wizardButtonHorizontalPadding: 18
+    readonly property int wizardFooterButtonHeight: NmcStyle.buttonMinimumHeight
+    readonly property int wizardButtonHorizontalPadding: NmcStyle.buttonHorizontalPadding
     readonly property int wizardButtonContentSpacing: 6
-    readonly property int wizardButtonFontPixelSize: pixelSize + 3
+    readonly property int wizardButtonFontPixelSize: NmcStyle.bodyMediumFontPixelSize
     readonly property int wizardInlineButtonMinimumWidth: 96
-    readonly property int wizardChipButtonHeight: variableSize(26)
+    readonly property int wizardChipButtonHeight: NmcStyle.mediumControlHeight
     readonly property int wizardMenuItemHorizontalPadding: wizardSectionSpacing
     readonly property int wizardFooterSpacing: trayAccountPopupActionVerticalPadding
     readonly property int wizardSectionSpacing: trayAccountPopupRowPadding

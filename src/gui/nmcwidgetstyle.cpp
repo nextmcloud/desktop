@@ -719,14 +719,18 @@ QSize NmcWidgetStyle::sizeFromContents(ContentsType type, const QStyleOption *op
         return size;
     }
 
+    const auto minimumButtonHeight = odsMetric(QStringLiteral("sizingComponent13"), 40);
+
+    const auto horizontalPadding = odsMetric(QStringLiteral("spacingComponent6"), 20);
+
+    const auto verticalPadding = odsMetric(QStringLiteral("spacingComponent3"), 8);
+
     if (type == CT_ToolButton) {
         const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option);
 
         if (button && !button->features.testFlag(QStyleOptionToolButton::MenuButtonPopup) && !button->features.testFlag(QStyleOptionToolButton::HasMenu)
-            && button->arrowType == Qt::NoArrow && button->text.isEmpty()) {
-            const auto minimumSize = odsMetric(QStringLiteral("sizingComponent12"), 32);
-
-            const auto side = qMax(minimumSize, qMax(size.width(), size.height()));
+            && button->arrowType == Qt::NoArrow && button->text.isEmpty() && !button->icon.isNull()) {
+            const auto side = qMax(minimumButtonHeight, qMax(size.width(), size.height()));
 
             return QSize(side, side);
         }
@@ -736,11 +740,9 @@ QSize NmcWidgetStyle::sizeFromContents(ContentsType type, const QStyleOption *op
         const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
 
         if (isSupportedPushButton(button)) {
-            const auto minimumHeight = odsMetric(QStringLiteral("sizingComponent12"), 32);
+            const auto contentHeight = qMax(contentsSize.height(), button->fontMetrics.height());
 
-            const auto horizontalPadding = odsMetric(QStringLiteral("spacingComponent5"), 16);
-
-            size.setHeight(qMax(size.height(), minimumHeight));
+            size.setHeight(qMax(size.height(), qMax(minimumButtonHeight, contentHeight + 2 * verticalPadding)));
 
             // Keep icon-only push buttons circular.
             if (button->text.isEmpty() && !button->icon.isNull()) {

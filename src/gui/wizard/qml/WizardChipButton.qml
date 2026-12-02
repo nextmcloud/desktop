@@ -7,5 +7,12 @@ import Style
 
 WizardButton {
     implicitHeight: Style.wizardChipButtonHeight
-    cornerRadius: Style.veryRoundedButtonRadius
+
+    leftPadding: NmcStyle.spacingStandard
+    rightPadding: NmcStyle.spacingStandard
+
+    topPadding: NmcStyle.spacingSmall
+    bottomPadding: NmcStyle.spacingSmall
+
+    font: NmcStyle.fontForRole("body-s-regular")
 }

@@ -13,11 +13,12 @@ BasicControls.Button {
     id: root
 
     property bool primary: false
+    property string variant: primary ? "primary" : "secondary"
     property string iconSource: ""
     property bool iconBeforeText: false
     property bool tintIcon: false
     property color iconTintColor: Style.wizardPrimaryText
-    property real cornerRadius: Style.mediumRoundedButtonRadius
+    property real cornerRadius: NmcStyle.buttonRadius(width, height)
     property string textSuffix: ""
     property string trailingIconSource: ""
     readonly property color primaryColor: Style.wizardPrimaryButtonBackground
@@ -28,11 +29,19 @@ BasicControls.Button {
     readonly property color disabledColor: Style.wizardDisabledButtonBackground
     readonly property color disabledBorderColor: Style.wizardDisabledButtonBorder
 
-    implicitHeight: Style.wizardFooterButtonHeight
-    leftPadding: Style.wizardButtonHorizontalPadding
-    rightPadding: Style.wizardButtonHorizontalPadding
-    font.pixelSize: Style.wizardButtonFontPixelSize
-    font.weight: Font.Medium
+    implicitHeight: Math.max(
+        NmcStyle.buttonMinimumHeight,
+        implicitContentHeight + topPadding + bottomPadding
+    )
+
+    leftPadding: NmcStyle.buttonHorizontalPadding
+    rightPadding: NmcStyle.buttonHorizontalPadding
+    topPadding: NmcStyle.buttonVerticalPadding
+    bottomPadding: NmcStyle.buttonVerticalPadding
+
+    font: NmcStyle.fontForRole("body-m-regular")
+
+    hoverEnabled: enabled
     Accessible.role: Accessible.Button
     Accessible.name: textSuffix === "" ? text : text + " " + textSuffix
 
@@ -77,15 +86,12 @@ BasicControls.Button {
             visible: root.text.length > 0 || root.textSuffix.length > 0
             text: root.textSuffix === "" ? root.text : root.text + " " + root.textSuffix
             font: root.font
-            color: {
-                if (!root.enabled) {
-                    return Style.wizardDisabledText
-                }
-                if (root.primary) {
-                    return Style.wizardSelectedText
-                }
-                return root.palette.buttonText
-            }
+            color: NmcStyle.buttonText(
+                root.variant,
+                root.enabled,
+                root.down,
+                root.hovered || hoverArea.containsMouse
+            )
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -124,20 +130,39 @@ BasicControls.Button {
 
     background: Rectangle {
         radius: root.cornerRadius
-        border.width: root.primary ? 0 : Style.normalBorderWidth
-        border.color: root.enabled ? root.secondaryBorderColor : root.disabledBorderColor
-        color: {
-            if (!root.enabled) {
-                return root.disabledColor
-            }
-            if (root.primary) {
-                return root.down || hoverArea.containsMouse
-                    ? root.primaryPressedColor
-                    : root.primaryColor
-            }
-            return root.down || hoverArea.containsMouse
-                ? root.secondaryPressedColor
-                : root.secondaryColor
+
+        border.width: root.variant === "secondary"
+            ? NmcStyle.normalBorderWidth
+            : 0
+
+        border.color: NmcStyle.buttonBorder(
+            root.variant,
+            root.enabled,
+            root.down,
+            root.hovered || hoverArea.containsMouse
+        )
+
+        color: NmcStyle.buttonBackground(
+            root.variant,
+            root.enabled,
+            root.down,
+            root.hovered || hoverArea.containsMouse
+        )
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: NmcStyle.thickBorderWidth
+
+            visible: root.enabled && root.visualFocus
+            color: "transparent"
+
+            radius: Math.max(
+                0,
+                parent.radius - NmcStyle.thickBorderWidth
+            )
+
+            border.width: NmcStyle.thickBorderWidth
+            border.color: NmcStyle.focus
         }
     }
 
