@@ -15,6 +15,10 @@ QtObject {
     readonly property var metrics: Theme.odsMetrics
     readonly property var typography: Theme.odsTypography
 
+    // Native application typography
+    readonly property string fontFamily: Theme.odsFontFamily
+    readonly property bool customFontAvailable: Theme.odsFontAvailable
+
     // Token access
     function color(token, fallback) {
         const value = colors ? colors[token] : undefined;
@@ -44,189 +48,86 @@ QtObject {
             : fallback;
     }
 
+    function fontForRole(role) {
+        return Qt.font({
+            family: fontFamily,
+            pixelSize: fontSize(role, bodyMediumFontPixelSize),
+            weight: fontWeight(role, regularFontWeight)
+        });
+    }
+
     // Basic colors
-    readonly property color accent:
-        color("coloursBasicAccent", Theme.wizardHeaderBackgroundColor)
-
-    readonly property color accentSecondary:
-        color("coloursBasicAccentSecondary", darkMode ? "#ffffff" : "#000000")
-
-    readonly property color textOnAccent:
-        color("coloursBasicTextOnAccent", "#ffffff")
-
-    readonly property color textOnAccentSecondary:
-        color("coloursBasicTextOnAccentSecondary", darkMode ? "#000000" : "#ffffff")
-
-    readonly property color background:
-        color("coloursBasicBackground", darkMode ? "#000000" : "#ffffff")
-
-    readonly property color backgroundSubtle:
-        color("coloursBasicBackgroundSubtle", darkMode ? "#202020" : "#f1f1f1")
-
-    readonly property color backgroundCard:
-        color("coloursBasicBackgroundCard", backgroundSubtle)
-
-    readonly property color backgroundCardSubtle:
-        color("coloursBasicBackgroundCardSubtle", background)
-
-    readonly property color text:
-        color("coloursBasicText", darkMode ? "#ffffff" : "#000000")
-
-    readonly property color textDominant:
-        color("coloursBasicTextDominant", accent)
-
-    readonly property color textRecessive:
-        color("coloursBasicTextRecessive", darkMode ? "#dddddd" : "#414141")
-
-    readonly property color textLink:
-        color("coloursBasicTextLink", accent)
-
-    readonly property color stroke:
-        color("coloursBasicStroke", text)
-
-    readonly property color strokeSubtle:
-        color("coloursBasicStrokeSubtle", darkMode ? "#cacaca" : "#828282")
-
-    readonly property color modalOverlay:
-        color("coloursBasicModalOverlay", Qt.rgba(0, 0, 0, 0.4))
+    readonly property color accent: color("coloursBasicAccent", Theme.wizardHeaderBackgroundColor)
+    readonly property color accentSecondary: color("coloursBasicAccentSecondary", darkMode ? "#ffffff" : "#000000")
+    readonly property color textOnAccent: color("coloursBasicTextOnAccent", "#ffffff")
+    readonly property color textOnAccentSecondary: color("coloursBasicTextOnAccentSecondary", darkMode ? "#000000" : "#ffffff")
+    readonly property color background: color("coloursBasicBackground", darkMode ? "#000000" : "#ffffff")
+    readonly property color backgroundSubtle: color("coloursBasicBackgroundSubtle", darkMode ? "#202020" : "#f1f1f1")
+    readonly property color backgroundCard: color("coloursBasicBackgroundCard", backgroundSubtle)
+    readonly property color backgroundCardSubtle: color("coloursBasicBackgroundCardSubtle", background)
+    readonly property color text: color("coloursBasicText", darkMode ? "#ffffff" : "#000000")
+    readonly property color textDominant: color("coloursBasicTextDominant", accent)
+    readonly property color textRecessive: color("coloursBasicTextRecessive", darkMode ? "#dddddd" : "#414141")
+    readonly property color textLink: color("coloursBasicTextLink", accent)
+    readonly property color stroke: color("coloursBasicStroke", text)
+    readonly property color strokeSubtle: color("coloursBasicStrokeSubtle", darkMode ? "#cacaca" : "#828282")
+    readonly property color modalOverlay: color("coloursBasicModalOverlay", Qt.rgba(0, 0, 0, 0.4))
 
     // Accent shades
-    readonly property color accentSubtle:
-        color("coloursShadesAccentsAccentSubtle", backgroundSubtle)
-
-    readonly property color textOnAccentSubtle:
-        color("coloursShadesAccentsTextOnAccentSubtle", text)
-
-    readonly property color accentSecondarySubtle:
-        color("coloursShadesAccentsAccentSecondarySubtle", backgroundSubtle)
-
-    readonly property color accentSecondaryMedium:
-        color("coloursShadesAccentsAccentSecondaryMedium", backgroundSubtle)
-
-    readonly property color accentSecondaryStrong:
-        color("coloursShadesAccentsAccentSecondaryStrong", accentSecondary)
+    readonly property color accentSubtle: color("coloursShadesAccentsAccentSubtle", backgroundSubtle)
+    readonly property color textOnAccentSubtle: color("coloursShadesAccentsTextOnAccentSubtle", text)
+    readonly property color accentSecondarySubtle: color("coloursShadesAccentsAccentSecondarySubtle", backgroundSubtle)
+    readonly property color accentSecondaryMedium: color("coloursShadesAccentsAccentSecondaryMedium", backgroundSubtle)
+    readonly property color accentSecondaryStrong: color("coloursShadesAccentsAccentSecondaryStrong", accentSecondary)
 
     // Hover states
-    readonly property color accentHover:
-        color("coloursInteractionStatesHoverAccentHover", accent)
-
-    readonly property color accentSubtleHover:
-        color("coloursInteractionStatesHoverAccentSubtleHover", accentSubtle)
-
-    readonly property color accentSecondaryHover:
-        color("coloursInteractionStatesHoverAccentSecondaryHover", accentSecondary)
-
-    readonly property color backgroundHover:
-        color("coloursInteractionStatesHoverBackgroundHover", backgroundSubtle)
-
-    readonly property color backgroundSubtleHover:
-        color("coloursInteractionStatesHoverBackgroundSubtleHover", backgroundHover)
-
-    readonly property color strokeHover:
-        color("coloursInteractionStatesHoverStrokeHover", stroke)
-
-    readonly property color textLinkHover:
-        color("coloursInteractionStatesHoverTextLinkHover", textLink)
+    readonly property color accentHover: color("coloursInteractionStatesHoverAccentHover", accent)
+    readonly property color accentSubtleHover: color("coloursInteractionStatesHoverAccentSubtleHover", accentSubtle)
+    readonly property color accentSecondaryHover: color("coloursInteractionStatesHoverAccentSecondaryHover", accentSecondary)
+    readonly property color backgroundHover: color("coloursInteractionStatesHoverBackgroundHover", backgroundSubtle)
+    readonly property color backgroundSubtleHover: color("coloursInteractionStatesHoverBackgroundSubtleHover", backgroundHover)
+    readonly property color strokeHover: color("coloursInteractionStatesHoverStrokeHover", stroke)
+    readonly property color textLinkHover: color("coloursInteractionStatesHoverTextLinkHover", textLink)
 
     // Pressed states
-    readonly property color accentPressed:
-        color("coloursInteractionStatesPressedAccentPressed", accent)
-
-    readonly property color accentSubtlePressed:
-        color("coloursInteractionStatesPressedAccentSubtlePressed", accentSubtle)
-
-    readonly property color accentSecondaryPressed:
-        color("coloursInteractionStatesPressedAccentSecondaryPressed", accentSecondary)
-
-    readonly property color backgroundPressed:
-        color("coloursInteractionStatesPressedBackgroundPressed", backgroundSubtle)
-
-    readonly property color backgroundSubtlePressed:
-        color("coloursInteractionStatesPressedBackgroundSubtlePressed", backgroundPressed)
-
-    readonly property color textLinkPressed:
-        color("coloursInteractionStatesPressedTextLinkPressed", textLink)
+    readonly property color accentPressed: color("coloursInteractionStatesPressedAccentPressed", accent)
+    readonly property color accentSubtlePressed: color("coloursInteractionStatesPressedAccentSubtlePressed", accentSubtle)
+    readonly property color accentSecondaryPressed: color("coloursInteractionStatesPressedAccentSecondaryPressed", accentSecondary)
+    readonly property color backgroundPressed: color("coloursInteractionStatesPressedBackgroundPressed", backgroundSubtle)
+    readonly property color backgroundSubtlePressed: color("coloursInteractionStatesPressedBackgroundSubtlePressed", backgroundPressed)
+    readonly property color textLinkPressed: color("coloursInteractionStatesPressedTextLinkPressed", textLink)
 
     // Disabled states
-    readonly property color disabledText:
-        color("coloursInteractionStatesDisabledTextDisabled", textRecessive)
-
-    readonly property color disabledTextOnAccent:
-        color("coloursInteractionStatesDisabledTextOnAccentDisabled", disabledText)
-
-    readonly property color disabledBackground:
-        color("coloursInteractionStatesDisabledBackgroundDisabled", backgroundSubtle)
-
-    readonly property color disabledBackgroundCard:
-        color("coloursInteractionStatesDisabledBackgroundCardDisabled", disabledBackground)
-
-    readonly property color disabledStroke:
-        color("coloursInteractionStatesDisabledStrokeDisabled", strokeSubtle)
-
-    readonly property color disabledAccent:
-        color("coloursInteractionStatesDisabledAccentDisabled", disabledBackground)
+    readonly property color disabledText: color("coloursInteractionStatesDisabledTextDisabled", textRecessive)
+    readonly property color disabledTextOnAccent: color("coloursInteractionStatesDisabledTextOnAccentDisabled", disabledText)
+    readonly property color disabledBackground: color("coloursInteractionStatesDisabledBackgroundDisabled", backgroundSubtle)
+    readonly property color disabledBackgroundCard: color("coloursInteractionStatesDisabledBackgroundCardDisabled", disabledBackground)
+    readonly property color disabledStroke: color("coloursInteractionStatesDisabledStrokeDisabled", strokeSubtle)
+    readonly property color disabledAccent: color("coloursInteractionStatesDisabledAccentDisabled", disabledBackground)
 
     // Focus states
-    readonly property color focus:
-        color("coloursInteractionStatesFocusFocus", stroke)
-
-    readonly property color focusStrokeActive:
-        color("coloursInteractionStatesFocusStrokeActive", strokeSubtle)
+    readonly property color focus: color("coloursInteractionStatesFocusFocus", stroke)
+    readonly property color focusStrokeActive: color("coloursInteractionStatesFocusStrokeActive", strokeSubtle)
 
     // Functional colors
-    readonly property color error:
-        color("coloursFunctionalDestructiveStandard", "#c20d00")
-
-    readonly property color errorHover:
-        color("coloursFunctionalDestructiveHovered", error)
-
-    readonly property color errorPressed:
-        color("coloursFunctionalDestructivePressed", error)
-
-    readonly property color errorSubtle:
-        color("coloursFunctionalDestructiveSubtle", backgroundSubtle)
-
-    readonly property color warning:
-        color("coloursFunctionalWarningStandard", "#993300")
-
-    readonly property color warningHover:
-        color("coloursFunctionalWarningHovered", warning)
-
-    readonly property color warningPressed:
-        color("coloursFunctionalWarningPressed", warning)
-
-    readonly property color warningSubtle:
-        color("coloursFunctionalWarningSubtle", backgroundSubtle)
-
-    readonly property color success:
-        color("coloursFunctionalSuccessStandard", "#007845")
-
-    readonly property color successHover:
-        color("coloursFunctionalSuccessHovered", success)
-
-    readonly property color successPressed:
-        color("coloursFunctionalSuccessPressed", success)
-
-    readonly property color successSubtle:
-        color("coloursFunctionalSuccessSubtle", backgroundSubtle)
-
-    readonly property color info:
-        color("coloursFunctionalInformationalStandard", "#2238df")
-
-    readonly property color infoHover:
-        color("coloursFunctionalInformationalHovered", info)
-
-    readonly property color infoPressed:
-        color("coloursFunctionalInformationalPressed", info)
-
-    readonly property color infoSubtle:
-        color("coloursFunctionalInformationalSubtle", backgroundSubtle)
-
-    readonly property color notification:
-        color("coloursFunctionalNotificationNotification", error)
-
-    readonly property color textOnNotification:
-        color("coloursFunctionalNotificationTextOnNotification", "#ffffff")
+    readonly property color error: color("coloursFunctionalDestructiveStandard", "#c20d00")
+    readonly property color errorHover: color("coloursFunctionalDestructiveHovered", error)
+    readonly property color errorPressed: color("coloursFunctionalDestructivePressed", error)
+    readonly property color errorSubtle: color("coloursFunctionalDestructiveSubtle", backgroundSubtle)
+    readonly property color warning: color("coloursFunctionalWarningStandard", "#993300")
+    readonly property color warningHover: color("coloursFunctionalWarningHovered", warning)
+    readonly property color warningPressed: color("coloursFunctionalWarningPressed", warning)
+    readonly property color warningSubtle: color("coloursFunctionalWarningSubtle", backgroundSubtle)
+    readonly property color success: color("coloursFunctionalSuccessStandard", "#007845")
+    readonly property color successHover: color("coloursFunctionalSuccessHovered", success)
+    readonly property color successPressed: color("coloursFunctionalSuccessPressed", success)
+    readonly property color successSubtle: color("coloursFunctionalSuccessSubtle", backgroundSubtle)
+    readonly property color info: color("coloursFunctionalInformationalStandard", "#2238df")
+    readonly property color infoHover: color("coloursFunctionalInformationalHovered", info)
+    readonly property color infoPressed: color("coloursFunctionalInformationalPressed", info)
+    readonly property color infoSubtle: color("coloursFunctionalInformationalSubtle", backgroundSubtle)
+    readonly property color notification: color("coloursFunctionalNotificationNotification", error)
+    readonly property color textOnNotification: color("coloursFunctionalNotificationTextOnNotification", "#ffffff")
 
     // Semantic component colors
     readonly property color fieldBackground: background
@@ -258,46 +159,103 @@ QtObject {
     readonly property color disabledButtonText: disabledText
 
     // Border widths
-    readonly property int normalBorderWidth:
-        metric("strokes1", 1)
-
-    readonly property int thickBorderWidth:
-        metric("strokes2", 2)
-
-    readonly property int extraThickBorderWidth:
-        metric("strokes3", 4)
+    readonly property int normalBorderWidth: metric("strokes1", 1)
+    readonly property int thickBorderWidth: metric("strokes2", 2)
+    readonly property int extraThickBorderWidth: metric("strokes3", 4)
 
     // Border radii
-    readonly property int radiusZero:
-        metric("radiusZero", 0)
+    readonly property int radiusZero: metric("radiusZero", 0)
+    readonly property int radiusExtraSmall: metric("radiusExtraSmall", 6)
+    readonly property int radiusSmall: metric("radiusSmall", 8)
+    readonly property int radiusMedium: metric("radiusMedium", 16)
+    readonly property int radiusLarge: metric("radiusLarge", 24)
+    readonly property int radiusExtraLarge: metric("radiusExtraLarge", 32)
+    readonly property int radiusExtraExtraLarge: metric("radiusExtraExtraLarge", 48)
+    readonly property int radiusFull: metric("radiusFull", 999)
 
-    readonly property int radiusExtraSmall:
-        metric("radiusExtraSmall", 6)
+    // Button appearance
+    function buttonBackground(variant, enabled, pressed, hovered) {
+        if (!enabled) {
+            if (variant === "primary")
+                return disabledAccent;
+            if (variant === "destructive")
+                return disabledBackground;
+            return "transparent";
+        }
 
-    readonly property int radiusSmall:
-        metric("radiusSmall", 8)
+        switch (variant) {
+        case "primary":
+            return pressed ? accentPressed
+                : hovered ? accentHover
+                : accent;
 
-    readonly property int radiusMedium:
-        metric("radiusMedium", 16)
+        case "destructive":
+            return pressed ? errorPressed
+                : hovered ? errorHover
+                : error;
 
-    readonly property int radiusLarge:
-        metric("radiusLarge", 24)
+        case "tertiary":
+            return pressed ? backgroundSubtlePressed
+                : hovered ? backgroundSubtleHover
+                : "transparent";
 
-    readonly property int radiusExtraLarge:
-        metric("radiusExtraLarge", 32)
+        case "secondary":
+        default:
+            return pressed ? backgroundPressed
+                : hovered ? backgroundHover
+                : "transparent";
+        }
+    }
 
-    readonly property int radiusExtraExtraLarge:
-        metric("radiusExtraExtraLarge", 48)
+    function buttonBorder(variant, enabled, pressed, hovered) {
+        if (variant !== "secondary")
+            return "transparent";
 
-    readonly property int radiusFull:
-        metric("radiusFull", 999)
+        if (!enabled)
+            return disabledStroke;
 
-    // Button shape
+        if (pressed)
+            return color("coloursInteractionStatesPressedStrokePressed", stroke);
+
+        if (hovered)
+            return strokeHover;
+
+        return stroke;
+    }
+
+    function buttonText(variant, enabled, pressed, hovered) {
+        if (!enabled) {
+            return variant === "primary"
+                ? disabledTextOnAccent
+                : disabledText;
+        }
+
+        switch (variant) {
+        case "primary":
+            return textOnAccent;
+
+        case "destructive":
+            return "#ffffff";
+
+        case "tertiary":
+            return pressed
+                ? color("coloursInteractionStatesPressedTextPressed", text)
+                : hovered
+                    ? color("coloursInteractionStatesHoverTextHover", text)
+                    : text;
+
+        case "secondary":
+        default:
+            return text;
+        }
+    }
+
+    // Button geometry
     readonly property int pillButtonRadius: radiusFull
-
-    readonly property int buttonHorizontalPadding: spacingLarge
-
-    readonly property int buttonVerticalPadding: spacingMedium
+    readonly property int buttonMinimumHeight: metric("sizingComponent13", 40)
+    readonly property int iconButtonSize: metric("sizingComponent13", 40)
+    readonly property int buttonHorizontalPadding: metric("spacingComponent6", 20)
+    readonly property int buttonVerticalPadding: metric("spacingComponent3", 8)
 
     function buttonRadius(width, height) {
         return Math.max(
@@ -311,73 +269,32 @@ QtObject {
     }
 
     // Spacing
-    readonly property int spacingNone:
-        metric("spacingComponent0", 0)
-
-    readonly property int spacingExtraSmall:
-        metric("spacingComponent1", 2)
-
-    readonly property int spacingSmall:
-        metric("spacingComponent2", 4)
-
-    readonly property int spacingMedium:
-        metric("spacingComponent3", 8)
-
-    readonly property int spacingStandard:
-        metric("spacingComponent4", 12)
-
-    readonly property int spacingLarge:
-        metric("spacingComponent5", 16)
-
-    readonly property int spacingExtraLarge:
-        metric("spacingComponent6", 20)
-
-    readonly property int spacingSection:
-        metric("spacingComponent7", 24)
-
-    readonly property int spacingLargeSection:
-        metric("spacingComponent8", 32)
-
-    readonly property int spacingExtraLargeSection:
-        metric("spacingComponent9", 40)
-
-    readonly property int spacingMaximum:
-        metric("spacingComponent10", 48)
+    readonly property int spacingNone: metric("spacingComponent0", 0)
+    readonly property int spacingExtraSmall: metric("spacingComponent1", 2)
+    readonly property int spacingSmall: metric("spacingComponent2", 4)
+    readonly property int spacingMedium: metric("spacingComponent3", 8)
+    readonly property int spacingStandard: metric("spacingComponent4", 12)
+    readonly property int spacingLarge: metric("spacingComponent5", 16)
+    readonly property int spacingExtraLarge: metric("spacingComponent6", 20)
+    readonly property int spacingSection: metric("spacingComponent7", 24)
+    readonly property int spacingLargeSection: metric("spacingComponent8", 32)
+    readonly property int spacingExtraLargeSection: metric("spacingComponent9", 40)
+    readonly property int spacingMaximum: metric("spacingComponent10", 48)
 
     // Icon sizes
-    readonly property int extraSmallIconSize:
-        metric("sizingComponent4", 8)
-
-    readonly property int smallIconSize:
-        metric("sizingComponent7", 16)
-
-    readonly property int mediumIconSize:
-        metric("sizingComponent10", 24)
-
-    readonly property int largeIconSize:
-        metric("sizingComponent12", 32)
+    readonly property int extraSmallIconSize: metric("sizingComponent4", 8)
+    readonly property int smallIconSize: metric("sizingComponent7", 16)
+    readonly property int mediumIconSize: metric("sizingComponent10", 24)
+    readonly property int largeIconSize: metric("sizingComponent12", 32)
 
     // Desktop component sizes
-    readonly property int compactControlHeight:
-        metric("sizingComponent8", 20)
-
-    readonly property int smallControlHeight:
-        metric("sizingComponent10", 24)
-
-    readonly property int mediumControlHeight:
-        metric("sizingComponent12", 32)
-
-    readonly property int standardControlHeight:
-        metric("sizingComponent13", 40)
-
-    readonly property int largeControlHeight:
-        metric("sizingComponent14", 48)
-
-    readonly property int scrollBarWidth:
-        metric("sizingComponent6", 12)
-
-    readonly property int progressBarHeight:
-        metric("sizingComponent4", 8)
+    readonly property int compactControlHeight: metric("sizingComponent8", 20)
+    readonly property int smallControlHeight: metric("sizingComponent10", 24)
+    readonly property int mediumControlHeight: metric("sizingComponent12", 32)
+    readonly property int standardControlHeight: metric("sizingComponent13", 40)
+    readonly property int largeControlHeight: metric("sizingComponent14", 48)
+    readonly property int scrollBarWidth: metric("sizingComponent6", 12)
+    readonly property int progressBarHeight: metric("sizingComponent4", 8)
 
     // Typography sizes
     readonly property int microcopyFontPixelSize:

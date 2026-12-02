@@ -17,6 +17,7 @@
 #include "application.h"
 #include "cocoainitializer.h"
 #include "common/utility.h"
+#include "nmcdesigntypography.h"
 #include "nmcwidgetstyle.h"
 #include "theme.h"
 
@@ -107,6 +108,9 @@ static int runApplication(int argc, char **argv)
 
     // NMC OneExperience Design System
     NmcWidgetStyle::install(widgetsStyle);
+
+    // Preserve ODS typography after installing the widget style.
+    NmcDesignTypography::applyApplicationFont();
 
 #ifndef Q_OS_WIN
     signal(SIGPIPE, SIG_IGN);

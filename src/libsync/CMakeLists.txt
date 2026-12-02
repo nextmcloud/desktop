@@ -268,12 +268,33 @@ target_sources(nextcloudsync PRIVATE
     nmcdesigntokens.cpp
     nmcdesignpalette.h
     nmcdesignpalette.cpp
+    nmcdesigntypography.h
+    nmcdesigntypography.cpp
     ${CMAKE_SOURCE_DIR}/theme/nmcods.qrc
 )
 
 set_target_properties(nextcloudsync PROPERTIES
     AUTORCC ON
 )
+
+# Optional TeleNeo font resources
+set(NMC_ODS_FONT_DIR
+    "${CMAKE_SOURCE_DIR}/theme/ods/fonts")
+
+if(EXISTS "${NMC_ODS_FONT_DIR}/TeleNeoVariable-Upright.ttf"
+   AND EXISTS "${NMC_ODS_FONT_DIR}/TeleNeoVariable-Italic.ttf")
+
+    target_sources(nextcloudsync PRIVATE
+        ${CMAKE_SOURCE_DIR}/theme/nmcodsfonts.qrc
+    )
+
+    message(STATUS "NMC ODS: TeleNeo fonts enabled")
+
+else()
+
+    message(STATUS "NMC ODS: TeleNeo fonts unavailable, using system font")
+
+endif()
 
 target_link_libraries(nextcloudsync
   PUBLIC

@@ -9,6 +9,7 @@
 #include "common/vfs.h"
 #include "configfile.h"
 #include "nmcdesigntokens.h"
+#include "nmcdesigntypography.h"
 #include "version.h"
 
 #include <QtCore>
@@ -1163,6 +1164,16 @@ QVariantMap Theme::odsMetrics() const
 QVariantMap Theme::odsTypography() const
 {
     return NmcDesignTokens::typography();
+}
+
+QString Theme::odsFontFamily() const
+{
+    return NmcDesignTypography::fontFamily();
+}
+
+bool Theme::odsFontAvailable() const
+{
+    return NmcDesignTypography::isAvailable();
 }
 
 bool Theme::darkMode() const

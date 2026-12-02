@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/nmc/ods/fonts">
+        <file alias="TeleNeoVariable-Upright.ttf">ods/fonts/TeleNeoVariable-Upright.ttf</file>
+        <file alias="TeleNeoVariable-Italic.ttf">ods/fonts/TeleNeoVariable-Italic.ttf</file>
+    </qresource>
+</RCC>

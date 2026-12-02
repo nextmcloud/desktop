@@ -25,6 +25,7 @@
 
 #include "nmcdesignpalette.h"
 #include "nmcdesigntokens.h"
+#include "nmcdesigntypography.h"
 
 #if defined(BUILD_UPDATER)
 #include "updater/ocupdater.h"
@@ -454,6 +455,9 @@ Application::Application(int &argc, char **argv)
 
     // Validate ODS typography resources.
     (void)NmcDesignTokens::isTypographyValid();
+
+    // Initialize the ODS application font before creating UI components.
+    NmcDesignTypography::applyApplicationFont();
 
     // NMC OneExperience Design System
     const auto applyOdsPalette = [this]() {

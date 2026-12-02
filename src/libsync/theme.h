@@ -71,6 +71,9 @@ class OWNCLOUDSYNC_EXPORT Theme : public QObject
     Q_PROPERTY(QVariantMap odsColors READ odsColors NOTIFY darkModeChanged)
     Q_PROPERTY(QVariantMap odsMetrics READ odsMetrics CONSTANT)
     Q_PROPERTY(QVariantMap odsTypography READ odsTypography CONSTANT)
+    Q_PROPERTY(QString odsFontFamily READ odsFontFamily CONSTANT)
+    Q_PROPERTY(bool odsFontAvailable READ odsFontAvailable CONSTANT)
+
 public:
     enum CustomMediaType {
         oCSetupTop, // ownCloud connect page
@@ -643,6 +646,8 @@ public:
     [[nodiscard]] QVariantMap odsColors() const;
     [[nodiscard]] QVariantMap odsMetrics() const;
     [[nodiscard]] QVariantMap odsTypography() const;
+    [[nodiscard]] QString odsFontFamily() const;
+    [[nodiscard]] bool odsFontAvailable() const;
 
     /**
      * Display legacy import dialog
