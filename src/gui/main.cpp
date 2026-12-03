@@ -97,7 +97,9 @@ static int runApplication(int argc, char **argv)
     }
 #endif
 
-    QQuickStyle::setStyle(qmlStyle);
+    // NMC OneExperience Design System
+    QQuickStyle::setStyle(QStringLiteral("NmcQuickStyle"));
+    QQuickStyle::setFallbackStyle(qmlStyle);
 
 #if defined KF6DBusAddons_FOUND && KF6DBusAddons_FOUND
     QCoreApplication::setOrganizationDomain(QLatin1String(APPLICATION_REV_DOMAIN_DBUS));
