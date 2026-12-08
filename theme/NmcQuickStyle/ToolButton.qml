@@ -39,6 +39,8 @@ T.ToolButton {
     )
 
     padding: NmcStyle.buttonVerticalPadding
+    topPadding: NmcStyle.buttonVerticalPadding + (iconOnly ? 0 : 1)
+    bottomPadding: Math.max(0, NmcStyle.buttonVerticalPadding - (iconOnly ? 0 : 1))
     spacing: NmcStyle.spacingMedium
 
     hoverEnabled: true

@@ -87,6 +87,10 @@ QPalette NmcDesignPalette::create(const QPalette &basePalette, bool darkMode)
 
     setDisabledColor(QPalette::Accent, QStringLiteral("coloursInteractionStatesDisabledAccentDisabled"));
 
+    setDisabledColor(QPalette::Base, QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"));
+
+    setDisabledColor(QPalette::PlaceholderText, QStringLiteral("coloursInteractionStatesDisabledTextDisabled"));
+
     qCInfo(lcNmcDesignPalette) << "Created ODS palette"
                                << "darkMode:" << darkMode << "window:" << palette.color(QPalette::Window) << "highlight:" << palette.color(QPalette::Highlight);
 

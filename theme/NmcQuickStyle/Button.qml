@@ -60,8 +60,8 @@ T.Button {
 
     rightPadding: leftPadding
 
-    topPadding: NmcStyle.metric("spacingComponent3", 8)
-    bottomPadding: topPadding
+    topPadding: NmcStyle.buttonVerticalPadding + (iconOnly ? 0 : 1)
+    bottomPadding: Math.max(0, NmcStyle.buttonVerticalPadding - (iconOnly ? 0 : 1))
 
     spacing: NmcStyle.metric("spacingComponent3", 8)
 

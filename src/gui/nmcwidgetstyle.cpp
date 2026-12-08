@@ -9,9 +9,12 @@
 #include "theme.h"
 
 #include <QAbstractItemView>
+#include <QAbstractSpinBox>
 #include <QApplication>
 #include <QCheckBox>
 #include <QColor>
+#include <QComboBox>
+#include <QLineEdit>
 #include <QLoggingCategory>
 #include <QPainter>
 #include <QPainterPath>
@@ -63,6 +66,85 @@ int normalStrokeWidth()
 int thickStrokeWidth()
 {
     return odsMetric(QStringLiteral("strokes2"), 2);
+}
+
+int fieldMinimumHeight()
+{
+    return odsMetric(QStringLiteral("sizingComponent13"), 40);
+}
+
+int fieldHorizontalPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent4"), 12);
+}
+
+int fieldVerticalPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent3"), 8);
+}
+
+int fieldArrowAreaWidth()
+{
+    return odsMetric(QStringLiteral("sizingComponent12"), 32);
+}
+
+int fieldArrowSize()
+{
+    return odsMetric(QStringLiteral("sizingComponent7"), 16);
+}
+
+int fieldContentHeight(const QStyleOption *option)
+{
+    return option ? option->fontMetrics.height() : 0;
+}
+
+bool isSupportedLineEdit(const QWidget *widget)
+{
+    const auto *lineEdit = qobject_cast<const QLineEdit *>(widget);
+
+    if (!lineEdit || !lineEdit->hasFrame()) {
+        return false;
+    }
+
+    // Embedded editors are styled by their parent complex control.
+    for (auto *parent = lineEdit->parentWidget(); parent; parent = parent->parentWidget()) {
+        if (qobject_cast<const QAbstractSpinBox *>(parent) || qobject_cast<const QComboBox *>(parent)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+bool isSupportedSpinBox(const QStyleOptionComplex *option)
+{
+    const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
+    return spinBox && spinBox->frame;
+}
+
+bool isSupportedComboBox(const QStyleOptionComplex *option)
+{
+    const auto *comboBox = qstyleoption_cast<const QStyleOptionComboBox *>(option);
+    return comboBox && comboBox->frame;
+}
+
+bool isEmbeddedFieldEditor(const QWidget *widget)
+{
+    const auto *lineEdit = qobject_cast<const QLineEdit *>(widget);
+
+    if (!lineEdit) {
+        return false;
+    }
+
+    if (const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(lineEdit->parentWidget())) {
+        return spinBox->hasFrame();
+    }
+
+    if (const auto *comboBox = qobject_cast<const QComboBox *>(lineEdit->parentWidget())) {
+        return comboBox->hasFrame();
+    }
+
+    return false;
 }
 
 bool isEnabled(const QStyleOption *option)
@@ -184,6 +266,117 @@ QColor textOnAccentColor(const QStyleOption *option)
 QColor focusColor(const QStyleOption *option)
 {
     return odsColor(QStringLiteral("coloursInteractionStatesFocusFocus"), option->palette.color(QPalette::WindowText));
+}
+
+QColor fieldBackgroundColor(const QStyleOption *option)
+{
+    if (!isEnabled(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"), option->palette.color(QPalette::Disabled, QPalette::Base));
+    }
+
+    return odsColor(QStringLiteral("coloursBasicBackground"), option->palette.color(QPalette::Base));
+}
+
+QColor fieldBorderColor(const QStyleOption *option)
+{
+    const auto fallback = option->palette.color(QPalette::Mid);
+
+    if (!isEnabled(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), fallback);
+    }
+
+    if (isFocused(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesFocusStrokeActive"), focusColor(option));
+    }
+
+    if (isHovered(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesHoverStrokeSubtleHover"), fallback);
+    }
+
+    return odsColor(QStringLiteral("coloursBasicStrokeSubtle"), fallback);
+}
+
+void drawInputField(const QStyleOption *option, QPainter *painter)
+{
+    painter->save();
+
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    const auto width = isFocused(option) ? thickStrokeWidth() : normalStrokeWidth();
+
+    const auto inset = width / 2.0;
+
+    const auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
+
+    const auto radius = qreal(controlRadius());
+
+    painter->setBrush(fieldBackgroundColor(option));
+
+    painter->setPen(QPen(fieldBorderColor(option), width));
+
+    painter->drawRoundedRect(rect, radius, radius);
+
+    painter->restore();
+}
+
+void drawFieldArrow(QPainter *painter, const QRect &rect, const QStyleOption *option, Qt::ArrowType arrow, bool enabled)
+{
+    if (!rect.isValid()) {
+        return;
+    }
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    const auto color = enabled
+        ? odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Text))
+        : odsColor(QStringLiteral("coloursInteractionStatesDisabledTextDisabled"), option->palette.color(QPalette::Disabled, QPalette::Text));
+
+    const auto center = QRectF(rect).center();
+    const auto size = qMin(qreal(fieldArrowSize()), qreal(qMin(rect.width(), rect.height())));
+    const auto halfWidth = size * 0.28;
+    const auto halfHeight = size * 0.15;
+
+    QPainterPath path;
+
+    if (arrow == Qt::UpArrow) {
+        path.moveTo(center.x() - halfWidth, center.y() + halfHeight);
+        path.lineTo(center.x(), center.y() - halfHeight);
+        path.lineTo(center.x() + halfWidth, center.y() + halfHeight);
+    } else {
+        path.moveTo(center.x() - halfWidth, center.y() - halfHeight);
+        path.lineTo(center.x(), center.y() + halfHeight);
+        path.lineTo(center.x() + halfWidth, center.y() - halfHeight);
+    }
+
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(color, thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter->drawPath(path);
+    painter->restore();
+}
+
+void drawFieldSubControlBackground(QPainter *painter, const QRect &rect, const QStyleOptionComplex *option, QStyle::SubControl subControl, bool enabled)
+{
+    if (!enabled || !rect.isValid() || !option->activeSubControls.testFlag(subControl)) {
+        return;
+    }
+
+    if (!isHovered(option) && !isPressed(option)) {
+        return;
+    }
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    const auto color = isPressed(option) ? odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundPressed"), option->palette.color(QPalette::Button))
+                                         : odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundHover"), option->palette.color(QPalette::Button));
+
+    const auto radius = qreal(indicatorRadius());
+
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(color);
+    painter->drawRoundedRect(QRectF(rect).adjusted(2, 2, -2, -2), radius, radius);
+    painter->restore();
 }
 
 bool isSupportedPushButton(const QStyleOptionButton *option)
@@ -468,11 +661,26 @@ void NmcWidgetStyle::polish(QWidget *widget)
         widget->setAttribute(Qt::WA_Hover, true);
     }
 
+    if (isSupportedLineEdit(widget) || qobject_cast<QAbstractSpinBox *>(widget) || qobject_cast<QComboBox *>(widget)) {
+        widget->setAttribute(Qt::WA_Hover, true);
+    }
+
     if (auto *view = qobject_cast<QAbstractItemView *>(widget)) {
         if (view->viewport()) {
             view->viewport()->setAttribute(Qt::WA_Hover, true);
         }
     }
+
+#ifdef Q_OS_MACOS
+    if (NmcDesignTokens::isValid()) {
+        const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(widget);
+        const auto *comboBox = qobject_cast<const QComboBox *>(widget);
+
+        if (isSupportedLineEdit(widget) || isEmbeddedFieldEditor(widget) || (spinBox && spinBox->hasFrame()) || (comboBox && comboBox->hasFrame())) {
+            widget->setAttribute(Qt::WA_MacShowFocusRect, false);
+        }
+    }
+#endif
 }
 
 void NmcWidgetStyle::drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
@@ -502,6 +710,52 @@ void NmcWidgetStyle::drawControl(ControlElement element, const QStyleOption *opt
         }
     }
 
+    // ODS combo box labels.
+    if (element == CE_ComboBoxLabel) {
+        const auto *comboBox = qstyleoption_cast<const QStyleOptionComboBox *>(option);
+
+        if (comboBox && isSupportedComboBox(comboBox)) {
+            // Editable combo boxes render their text through QLineEdit.
+            if (comboBox->editable) {
+                QProxyStyle::drawControl(element, option, painter, widget);
+                return;
+            }
+
+            auto textRect = subControlRect(CC_ComboBox, comboBox, SC_ComboBoxEditField, widget);
+
+            painter->save();
+            painter->setClipRect(textRect, Qt::IntersectClip);
+
+            if (!comboBox->currentIcon.isNull()) {
+                const auto iconSize = comboBox->iconSize.boundedTo(textRect.size());
+                const auto spacing = odsMetric(QStringLiteral("spacingComponent3"), 8);
+                const bool rtl = comboBox->direction == Qt::RightToLeft;
+
+                const QRect iconRect(rtl ? textRect.right() - iconSize.width() + 1 : textRect.left(),
+                                     textRect.center().y() - iconSize.height() / 2,
+                                     iconSize.width(),
+                                     iconSize.height());
+
+                comboBox->currentIcon.paint(painter, iconRect, Qt::AlignCenter, isEnabled(comboBox) ? QIcon::Normal : QIcon::Disabled);
+
+                if (rtl) {
+                    textRect.adjust(0, 0, -(iconSize.width() + spacing), 0);
+                } else {
+                    textRect.adjust(iconSize.width() + spacing, 0, 0, 0);
+                }
+            }
+
+            const auto alignment = visualAlignment(comboBox->direction, Qt::AlignLeft | Qt::AlignVCenter);
+            const auto text = comboBox->fontMetrics.elidedText(comboBox->currentText, Qt::ElideRight, qMax(0, textRect.width()));
+
+            drawItemText(painter, textRect, alignment, comboBox->palette, isEnabled(comboBox), text, QPalette::ButtonText);
+
+            painter->restore();
+
+            return;
+        }
+    }
+
     // ODS pill buttons.
     if (element == CE_PushButton) {
         const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
@@ -514,6 +768,10 @@ void NmcWidgetStyle::drawControl(ControlElement element, const QStyleOption *opt
             auto labelOption = *button;
 
             labelOption.rect = subElementRect(SE_PushButtonContents, button, widget);
+
+            if (!button->text.isEmpty()) {
+                labelOption.rect.translate(0, 1);
+            }
 
             const auto group = !isEnabled(button) ? QPalette::Disabled : button->palette.currentColorGroup();
 
@@ -593,6 +851,23 @@ void NmcWidgetStyle::drawPrimitive(PrimitiveElement element, const QStyleOption 
         break;
     }
 
+    case PE_PanelLineEdit:
+        if (isEmbeddedFieldEditor(widget)) {
+            return;
+        }
+
+        if (isSupportedLineEdit(widget)) {
+            drawInputField(option, painter);
+            return;
+        }
+        break;
+
+    case PE_FrameLineEdit:
+        if (isEmbeddedFieldEditor(widget)) {
+            return;
+        }
+        break;
+
     case PE_IndicatorCheckBox:
     case PE_IndicatorItemViewItemCheck:
         drawCheckBoxIndicator(option, painter);
@@ -617,6 +892,60 @@ void NmcWidgetStyle::drawComplexControl(ComplexControl control, const QStyleOpti
 
     if (!NmcDesignTokens::isValid()) {
         QProxyStyle::drawComplexControl(control, option, painter, widget);
+
+        return;
+    }
+
+    // ODS spin boxes.
+    if (control == CC_SpinBox && isSupportedSpinBox(option)) {
+        const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
+
+        drawInputField(spinBox, painter);
+
+        if (spinBox->buttonSymbols != QAbstractSpinBox::NoButtons) {
+            const auto upRect = subControlRect(CC_SpinBox, spinBox, SC_SpinBoxUp, widget);
+            const auto downRect = subControlRect(CC_SpinBox, spinBox, SC_SpinBoxDown, widget);
+
+            const bool upEnabled = isEnabled(spinBox) && spinBox->stepEnabled.testFlag(QAbstractSpinBox::StepUpEnabled);
+            const bool downEnabled = isEnabled(spinBox) && spinBox->stepEnabled.testFlag(QAbstractSpinBox::StepDownEnabled);
+
+            const auto drawStep = [&](SubControl subControl, const QRect &rect, bool enabled, Qt::ArrowType arrow) {
+                if (!spinBox->subControls.testFlag(subControl)) {
+                    return;
+                }
+
+                drawFieldSubControlBackground(painter, rect, spinBox, subControl, enabled);
+
+                if (spinBox->buttonSymbols == QAbstractSpinBox::PlusMinus) {
+                    auto indicatorOption = *spinBox;
+                    indicatorOption.rect = rect;
+                    indicatorOption.state.setFlag(State_Enabled, enabled);
+
+                    QProxyStyle::drawPrimitive(arrow == Qt::UpArrow ? PE_IndicatorSpinPlus : PE_IndicatorSpinMinus, &indicatorOption, painter, widget);
+                } else {
+                    drawFieldArrow(painter, rect, spinBox, arrow, enabled);
+                }
+            };
+
+            drawStep(SC_SpinBoxUp, upRect, upEnabled, Qt::UpArrow);
+            drawStep(SC_SpinBoxDown, downRect, downEnabled, Qt::DownArrow);
+        }
+
+        return;
+    }
+
+    // ODS combo boxes.
+    if (control == CC_ComboBox && isSupportedComboBox(option)) {
+        const auto *comboBox = qstyleoption_cast<const QStyleOptionComboBox *>(option);
+
+        drawInputField(comboBox, painter);
+
+        if (comboBox->subControls.testFlag(SC_ComboBoxArrow)) {
+            const auto arrowRect = subControlRect(CC_ComboBox, comboBox, SC_ComboBoxArrow, widget);
+
+            drawFieldSubControlBackground(painter, arrowRect, comboBox, SC_ComboBoxArrow, isEnabled(comboBox));
+            drawFieldArrow(painter, arrowRect, comboBox, Qt::DownArrow, isEnabled(comboBox));
+        }
 
         return;
     }
@@ -711,12 +1040,174 @@ int NmcWidgetStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
     }
 }
 
+QRect NmcWidgetStyle::subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget) const
+{
+    const auto rect = QProxyStyle::subElementRect(element, option, widget);
+
+    if (!option || !NmcDesignTokens::isValid()) {
+        return rect;
+    }
+
+    if (element == SE_LineEditContents && isSupportedLineEdit(widget)) {
+        const auto horizontal = fieldHorizontalPadding();
+        const auto vertical = fieldVerticalPadding();
+
+        const auto contents = option->rect.adjusted(horizontal, vertical, -horizontal, -vertical);
+
+        if (contents.isValid() && contents.height() >= option->fontMetrics.height()) {
+            return contents;
+        }
+    }
+
+    return rect;
+}
+
+QRect NmcWidgetStyle::subControlRect(ComplexControl control, const QStyleOptionComplex *option, SubControl subControl, const QWidget *widget) const
+{
+    if (!option || !NmcDesignTokens::isValid()) {
+        return QProxyStyle::subControlRect(control, option, subControl, widget);
+    }
+
+    const auto rect = option->rect;
+    const auto horizontal = fieldHorizontalPadding();
+    const auto arrowWidth = qMin(fieldArrowAreaWidth(), rect.width() / 2);
+    const auto inset = thickStrokeWidth();
+
+    QRect result;
+
+    if (control == CC_SpinBox && isSupportedSpinBox(option)) {
+        const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
+        const bool hasButtons = spinBox->buttonSymbols != QAbstractSpinBox::NoButtons;
+        const auto arrowArea = hasButtons ? arrowWidth : 0;
+
+        const auto buttonsRect = QRect(rect.right() - arrowWidth + 1, rect.top() + inset, arrowWidth - inset, qMax(0, rect.height() - 2 * inset));
+        const auto upperHeight = buttonsRect.height() / 2;
+
+        switch (subControl) {
+        case SC_SpinBoxFrame:
+            return rect;
+
+        case SC_SpinBoxEditField:
+            result = rect.adjusted(horizontal, inset, -(arrowArea + (hasButtons ? 0 : horizontal)), -inset);
+            break;
+
+        case SC_SpinBoxUp:
+            if (!hasButtons) {
+                return {};
+            }
+
+            result = QRect(buttonsRect.left(), buttonsRect.top(), buttonsRect.width(), upperHeight);
+            break;
+
+        case SC_SpinBoxDown:
+            if (!hasButtons) {
+                return {};
+            }
+
+            result = QRect(buttonsRect.left(), buttonsRect.top() + upperHeight, buttonsRect.width(), buttonsRect.height() - upperHeight);
+            break;
+
+        default:
+            return QProxyStyle::subControlRect(control, option, subControl, widget);
+        }
+
+        return visualRect(option->direction, rect, result);
+    }
+
+    if (control == CC_ComboBox && isSupportedComboBox(option)) {
+        switch (subControl) {
+        case SC_ComboBoxFrame:
+            return rect;
+
+        case SC_ComboBoxArrow:
+            result = QRect(rect.right() - arrowWidth + 1, rect.top() + inset, arrowWidth - inset, qMax(0, rect.height() - 2 * inset));
+            break;
+
+        case SC_ComboBoxEditField:
+            result = rect.adjusted(horizontal, inset, -arrowWidth, -inset);
+            break;
+
+        default:
+            return QProxyStyle::subControlRect(control, option, subControl, widget);
+        }
+
+        return visualRect(option->direction, rect, result);
+    }
+
+    return QProxyStyle::subControlRect(control, option, subControl, widget);
+}
+
+QStyle::SubControl
+NmcWidgetStyle::hitTestComplexControl(ComplexControl control, const QStyleOptionComplex *option, const QPoint &position, const QWidget *widget) const
+{
+    if (!option || !NmcDesignTokens::isValid()) {
+        return QProxyStyle::hitTestComplexControl(control, option, position, widget);
+    }
+
+    if (control == CC_SpinBox && isSupportedSpinBox(option)) {
+        for (const auto subControl : {SC_SpinBoxUp, SC_SpinBoxDown, SC_SpinBoxEditField, SC_SpinBoxFrame}) {
+            if (option->subControls.testFlag(subControl) && subControlRect(control, option, subControl, widget).contains(position)) {
+                return subControl;
+            }
+        }
+
+        return SC_None;
+    }
+
+    if (control == CC_ComboBox && isSupportedComboBox(option)) {
+        for (const auto subControl : {SC_ComboBoxArrow, SC_ComboBoxEditField, SC_ComboBoxFrame}) {
+            if (option->subControls.testFlag(subControl) && subControlRect(control, option, subControl, widget).contains(position)) {
+                return subControl;
+            }
+        }
+
+        return SC_None;
+    }
+
+    return QProxyStyle::hitTestComplexControl(control, option, position, widget);
+}
+
 QSize NmcWidgetStyle::sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const
 {
     auto size = QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
 
     if (!NmcDesignTokens::isValid()) {
         return size;
+    }
+
+    if (type == CT_LineEdit && isSupportedLineEdit(widget)) {
+        const auto contentHeight = option ? qMax(contentsSize.height(), option->fontMetrics.height()) : contentsSize.height();
+
+        size.setHeight(qMax(size.height(), qMax(fieldMinimumHeight(), contentHeight + 2 * fieldVerticalPadding())));
+
+        size.setWidth(qMax(size.width(), contentsSize.width() + 2 * fieldHorizontalPadding()));
+
+        return size;
+    }
+
+    if (type == CT_SpinBox || type == CT_ComboBox) {
+        const auto *complexOption = qstyleoption_cast<const QStyleOptionComplex *>(option);
+        const bool supported = type == CT_SpinBox ? isSupportedSpinBox(complexOption) : isSupportedComboBox(complexOption);
+
+        if (supported) {
+            const auto contentHeight = qMax(contentsSize.height(), fieldContentHeight(option));
+
+            size.setHeight(qMax(size.height(), qMax(fieldMinimumHeight(), contentHeight + 2 * fieldVerticalPadding())));
+
+            auto arrowWidth = fieldArrowAreaWidth();
+
+            if (type == CT_SpinBox) {
+                const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
+
+                if (spinBox && spinBox->buttonSymbols == QAbstractSpinBox::NoButtons) {
+                    arrowWidth = 0;
+                }
+            }
+
+            size.setWidth(qMax(size.width(), contentsSize.width() + 2 * fieldHorizontalPadding() + arrowWidth));
+
+            return size;
+        }
     }
 
     const auto minimumButtonHeight = odsMetric(QStringLiteral("sizingComponent13"), 40);
