@@ -3,3 +3,6 @@ Button 2.15 Button.qml
 ToolButton 2.15 ToolButton.qml
 TextField 2.15 TextField.qml
 TextArea 2.15 TextArea.qml
+Menu 2.15 Menu.qml
+MenuItem 2.15 MenuItem.qml
+MenuSeparator 2.15 MenuSeparator.qml

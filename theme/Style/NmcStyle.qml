@@ -308,6 +308,43 @@ QtObject {
         return enabled ? textRecessive : disabledText;
     }
 
+    // Menu geometry
+    readonly property int menuRadius: radiusSmall
+    readonly property int menuItemRadius: radiusExtraSmall
+    readonly property int menuPadding: spacingSmall
+    readonly property int menuItemMinimumHeight: standardControlHeight
+    readonly property int menuItemHorizontalPadding: spacingStandard
+    readonly property int menuItemVerticalPadding: spacingMedium
+    readonly property int menuMinimumWidth: metric("sizingComponent20", 160)
+
+    // Menu appearance
+    readonly property color menuBackground: background
+    readonly property color menuBorder: strokeSubtle
+    readonly property color menuSeparator: strokeSubtle
+
+    function menuItemBackground(enabled, pressed, highlighted, hovered) {
+        if (!enabled)
+            return "transparent";
+
+        if (pressed)
+            return accentSubtlePressed;
+
+        if (highlighted)
+            return accentSubtle;
+
+        if (hovered)
+            return backgroundHover;
+
+        return "transparent";
+    }
+
+    function menuItemText(enabled, pressed, highlighted) {
+        if (!enabled)
+            return disabledText;
+
+        return pressed || highlighted ? textOnAccentSubtle : text;
+    }
+
     // Spacing
     readonly property int spacingNone: metric("spacingComponent0", 0)
     readonly property int spacingExtraSmall: metric("spacingComponent1", 2)
