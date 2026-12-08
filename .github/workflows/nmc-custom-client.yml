@@ -21,13 +21,19 @@ on:
       branch:
         type: choice
         description: Branch to build a custom package from
-        options: 
+        options:
           - master
           - stable-35.0
           - stable-34.0
           - stable-33.0
           - stable-4.0
         default: master
+
+      enable_branding_overlay:
+        type: boolean
+        description: Apply branding overlay (local development only)
+        required: false
+        default: false
 
 jobs:
   assemble-custom:
@@ -36,4 +42,6 @@ jobs:
       trunk: 'master'
       stable: ${{ inputs.branch }}
       result: ${{ format('customisation-{0}-{1}', github.actor, inputs.branch) }}
+      enable_branding_overlay: ${{ inputs.enable_branding_overlay }}
     secrets: inherit
+    
