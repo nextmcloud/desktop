@@ -1,2 +1,5 @@
 module NmcQuickStyle
 Button 2.15 Button.qml
+ToolButton 2.15 ToolButton.qml
+TextField 2.15 TextField.qml
+TextArea 2.15 TextArea.qml

@@ -16,91 +16,32 @@ T.Button {
         text.length === 0
         || display === T.AbstractButton.IconOnly
 
-    readonly property color foregroundColor: {
-        if (!enabled) {
-            return primary
-                ? NmcStyle.color(
-                    "coloursInteractionStatesDisabledTextOnAccentDisabled",
-                    palette.highlightedText)
-                : NmcStyle.color(
-                    "coloursInteractionStatesDisabledTextDisabled",
-                    palette.buttonText)
-        }
+    readonly property string variant:
+    highlighted ? "primary" : flat ? "tertiary" : "secondary"
 
-        return primary
-            ? NmcStyle.color(
-                "coloursBasicTextOnAccent",
-                palette.highlightedText)
-            : NmcStyle.color(
-                "coloursBasicText",
-                palette.buttonText)
-    }
+    readonly property color foregroundColor:
+        NmcStyle.buttonText(
+            variant,
+            enabled,
+            active,
+            hovered
+        )
 
-    readonly property color backgroundColor: {
-        if (!enabled) {
-            return primary
-                ? NmcStyle.color(
-                    "coloursInteractionStatesDisabledAccentDisabled",
-                    palette.button)
-                : "transparent"
-        }
+    readonly property color backgroundColor:
+        NmcStyle.buttonBackground(
+            variant,
+            enabled,
+            active,
+            hovered
+        )
 
-        if (primary) {
-            if (active) {
-                return NmcStyle.color(
-                    "coloursInteractionStatesPressedAccentPressed",
-                    palette.highlight)
-            }
-
-            if (hovered) {
-                return NmcStyle.color(
-                    "coloursInteractionStatesHoverAccentHover",
-                    palette.highlight)
-            }
-
-            return NmcStyle.color(
-                "coloursBasicAccent",
-                palette.highlight)
-        }
-
-        if (active) {
-            return NmcStyle.color(
-                "coloursInteractionStatesPressedBackgroundPressed",
-                palette.button)
-        }
-
-        if (hovered) {
-            return NmcStyle.color(
-                "coloursInteractionStatesHoverBackgroundHover",
-                palette.button)
-        }
-
-        return "transparent"
-    }
-
-    readonly property color borderColor: {
-        if (!enabled) {
-            return NmcStyle.color(
-                "coloursInteractionStatesDisabledStrokeDisabled",
-                palette.mid)
-        }
-
-        if (active) {
-            return NmcStyle.color(
-                "coloursInteractionStatesPressedStrokePressed",
-                palette.windowText)
-        }
-
-        if (hovered) {
-            return NmcStyle.color(
-                "coloursInteractionStatesHoverStrokeHover",
-                palette.windowText)
-        }
-
-        return NmcStyle.color(
-            "coloursBasicStroke",
-            palette.windowText)
-    }
+    readonly property color borderColor:
+        NmcStyle.buttonBorder(
+            variant,
+            enabled,
+            active,
+            hovered
+        )
 
     implicitWidth: Math.max(
         implicitBackgroundWidth + leftInset + rightInset,

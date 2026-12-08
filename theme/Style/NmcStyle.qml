@@ -268,6 +268,46 @@ QtObject {
         );
     }
 
+    // Input field geometry
+    readonly property int fieldMinimumWidth: metric("sizingComponent20", 160)
+    readonly property int fieldMinimumHeight: standardControlHeight
+    readonly property int textAreaMinimumHeight: metric("sizingComponent18", 88)
+
+    readonly property int fieldRadius: radiusSmall
+    readonly property int fieldHorizontalPadding: spacingStandard
+    readonly property int fieldVerticalPadding: spacingMedium
+
+    // Input field appearance
+    function inputBackground(enabled) {
+        return enabled
+            ? fieldBackground
+            : disabledBackground;
+    }
+
+    function inputBorder(enabled, focused, hovered) {
+        if (!enabled)
+            return disabledStroke;
+
+        if (focused)
+            return focusStrokeActive;
+
+        if (hovered)
+            return color(
+                "coloursInteractionStatesHoverStrokeSubtleHover",
+                strokeHover
+            );
+
+        return fieldBorder;
+    }
+
+    function inputText(enabled) {
+        return enabled ? text : disabledText;
+    }
+
+    function inputPlaceholder(enabled) {
+        return enabled ? textRecessive : disabledText;
+    }
+
     // Spacing
     readonly property int spacingNone: metric("spacingComponent0", 0)
     readonly property int spacingExtraSmall: metric("spacingComponent1", 2)
