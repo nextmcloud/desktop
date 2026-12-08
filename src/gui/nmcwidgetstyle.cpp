@@ -16,6 +16,7 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLoggingCategory>
+#include <QMenu>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
@@ -614,6 +615,207 @@ void drawRadioButtonIndicator(const QStyleOption *option, QPainter *painter)
     painter->restore();
 }
 
+int menuPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent2"), 4);
+}
+
+int menuItemHorizontalPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent4"), 12);
+}
+
+int menuItemVerticalPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent3"), 8);
+}
+
+int menuItemMinimumHeight()
+{
+    return odsMetric(QStringLiteral("sizingComponent13"), 40);
+}
+
+int menuIconSize()
+{
+    return odsMetric(QStringLiteral("sizingComponent7"), 16);
+}
+
+int menuItemSpacing()
+{
+    return odsMetric(QStringLiteral("spacingComponent3"), 8);
+}
+
+bool isSupportedMenuItem(const QStyleOptionMenuItem *option)
+{
+    return option
+        && (option->menuItemType == QStyleOptionMenuItem::Normal || option->menuItemType == QStyleOptionMenuItem::DefaultItem
+            || option->menuItemType == QStyleOptionMenuItem::SubMenu
+            || (option->menuItemType == QStyleOptionMenuItem::Separator && option->text.isEmpty() && option->icon.isNull()));
+}
+
+QColor menuBackgroundColor(const QStyleOption *option)
+{
+    return odsColor(QStringLiteral("coloursBasicBackground"), option->palette.color(QPalette::Window));
+}
+
+QColor menuBorderColor(const QStyleOption *option)
+{
+    return odsColor(QStringLiteral("coloursBasicStrokeSubtle"), option->palette.color(QPalette::Mid));
+}
+
+QColor menuItemBackgroundColor(const QStyleOptionMenuItem *option)
+{
+    if (!isEnabled(option)) {
+        return Qt::transparent;
+    }
+
+    if (isPressed(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesPressedAccentSubtlePressed"), option->palette.color(QPalette::Highlight));
+    }
+
+    if (option->state.testFlag(QStyle::State_Selected)) {
+        return odsColor(QStringLiteral("coloursShadesAccentsAccentSubtle"), option->palette.color(QPalette::Highlight));
+    }
+
+    return Qt::transparent;
+}
+
+QColor menuItemTextColor(const QStyleOptionMenuItem *option)
+{
+    if (!isEnabled(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesDisabledTextDisabled"), option->palette.color(QPalette::Disabled, QPalette::Text));
+    }
+
+    if (isPressed(option) || option->state.testFlag(QStyle::State_Selected)) {
+        return odsColor(QStringLiteral("coloursShadesAccentsTextOnAccentSubtle"), option->palette.color(QPalette::HighlightedText));
+    }
+
+    return odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Text));
+}
+
+void drawMenuPanel(const QStyleOption *option, QPainter *painter)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    const auto width = normalStrokeWidth();
+    const auto inset = width / 2.0;
+    const auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
+    const auto radius = qreal(controlRadius());
+
+    painter->setBrush(menuBackgroundColor(option));
+    painter->setPen(QPen(menuBorderColor(option), width));
+    painter->drawRoundedRect(rect, radius, radius);
+
+    painter->restore();
+}
+
+void drawMenuSeparator(const QStyleOptionMenuItem *option, QPainter *painter)
+{
+    painter->save();
+
+    const auto padding = menuItemHorizontalPadding();
+    const auto y = QRectF(option->rect).center().y();
+
+    painter->setPen(QPen(menuBorderColor(option), normalStrokeWidth()));
+    painter->drawLine(QPointF(option->rect.left() + padding, y), QPointF(option->rect.right() - padding, y));
+
+    painter->restore();
+}
+
+void drawMenuItemBackground(const QStyleOptionMenuItem *option, QPainter *painter)
+{
+    const auto color = menuItemBackgroundColor(option);
+
+    if (color.alpha() == 0) {
+        return;
+    }
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(color);
+
+    const auto rect = QRectF(option->rect);
+    const auto radius = qreal(indicatorRadius());
+
+    painter->drawRoundedRect(rect, radius, radius);
+    painter->restore();
+}
+
+void drawMenuCheckMark(QPainter *painter, const QRect &rect, const QColor &color, bool exclusive)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    const auto area = QRectF(rect);
+    const auto center = area.center();
+
+    if (exclusive) {
+        const auto radius = qMin(area.width(), area.height()) * 0.22;
+
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(color);
+        painter->drawEllipse(center, radius, radius);
+    } else {
+        QPainterPath path;
+
+        path.moveTo(area.left() + area.width() * 0.18, area.top() + area.height() * 0.52);
+        path.lineTo(area.left() + area.width() * 0.40, area.top() + area.height() * 0.74);
+        path.lineTo(area.left() + area.width() * 0.82, area.top() + area.height() * 0.28);
+
+        painter->setBrush(Qt::NoBrush);
+        painter->setPen(QPen(color, thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter->drawPath(path);
+    }
+
+    painter->restore();
+}
+
+void drawMenuSubMenuArrow(QPainter *painter, const QRect &rect, const QColor &color, bool rtl)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+
+    const auto center = QRectF(rect).center();
+    const auto size = qMin(rect.width(), rect.height());
+    const auto halfWidth = size * 0.15;
+    const auto halfHeight = size * 0.28;
+    const auto direction = rtl ? -1.0 : 1.0;
+
+    QPainterPath path;
+
+    path.moveTo(center.x() - direction * halfWidth, center.y() - halfHeight);
+    path.lineTo(center.x() + direction * halfWidth, center.y());
+    path.lineTo(center.x() - direction * halfWidth, center.y() + halfHeight);
+
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(color, thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter->drawPath(path);
+
+    painter->restore();
+}
+
+int menuCheckColumnWidth(const QStyleOptionMenuItem *option)
+{
+    return option->menuHasCheckableItems || option->checkType != QStyleOptionMenuItem::NotCheckable ? menuIconSize() + menuItemSpacing() : 0;
+}
+
+int menuIconColumnWidth(const QStyleOptionMenuItem *option)
+{
+    return option->maxIconWidth > 0 || !option->icon.isNull() ? qMax(menuIconSize(), option->maxIconWidth) + menuItemSpacing() : 0;
+}
+
+int menuShortcutColumnWidth(const QStyleOptionMenuItem *option)
+{
+    return option->reservedShortcutWidth > 0 ? option->reservedShortcutWidth + menuItemSpacing() * 2 : 0;
+}
+
+int menuArrowColumnWidth()
+{
+    return menuIconSize() + menuItemSpacing();
+}
+
 } // namespace
 
 NmcWidgetStyle::NmcWidgetStyle(QStyle *baseStyle)
@@ -692,6 +894,116 @@ void NmcWidgetStyle::drawControl(ControlElement element, const QStyleOption *opt
     if (!NmcDesignTokens::isValid()) {
         QProxyStyle::drawControl(element, option, painter, widget);
 
+        return;
+    }
+
+    // ODS menu items.
+    if (element == CE_MenuItem && qobject_cast<const QMenu *>(widget)) {
+        const auto *menuItem = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+
+        if (isSupportedMenuItem(menuItem)) {
+            if (menuItem->menuItemType == QStyleOptionMenuItem::Separator) {
+                drawMenuSeparator(menuItem, painter);
+                return;
+            }
+
+            drawMenuItemBackground(menuItem, painter);
+
+            painter->save();
+            painter->setClipRect(menuItem->rect, Qt::IntersectClip);
+
+            const auto foreground = menuItemTextColor(menuItem);
+            const auto padding = menuItemHorizontalPadding();
+            const auto iconSize = menuIconSize();
+            const auto checkWidth = menuCheckColumnWidth(menuItem);
+            const auto iconWidth = menuIconColumnWidth(menuItem);
+            const auto shortcutWidth = menuShortcutColumnWidth(menuItem);
+            const auto arrowWidth = menuArrowColumnWidth();
+            const auto rtl = menuItem->direction == Qt::RightToLeft;
+            const auto rect = menuItem->rect;
+            const auto centerY = rect.top() + (rect.height() - iconSize) / 2;
+
+            auto x = rect.left() + padding;
+
+            const auto visual = [&](const QRect &area) {
+                return visualRect(menuItem->direction, rect, area);
+            };
+
+            // Checkmark column.
+            if (checkWidth > 0) {
+                if (menuItem->checked && menuItem->checkType != QStyleOptionMenuItem::NotCheckable) {
+                    const QRect checkRect(x, centerY, iconSize, iconSize);
+                    drawMenuCheckMark(painter, visual(checkRect), foreground, menuItem->checkType == QStyleOptionMenuItem::Exclusive);
+                }
+
+                x += checkWidth;
+            }
+
+            // Icon column.
+            if (iconWidth > 0) {
+                if (!menuItem->icon.isNull()) {
+                    const QRect iconRect(x, centerY, iconSize, iconSize);
+                    const auto mode = isEnabled(menuItem) ? QIcon::Normal : QIcon::Disabled;
+                    const auto state = menuItem->checked ? QIcon::On : QIcon::Off;
+
+                    menuItem->icon.paint(painter, visual(iconRect), Qt::AlignCenter, mode, state);
+                }
+
+                x += iconWidth;
+            }
+
+            // Action text and shortcut.
+            const auto shortcutIndex = menuItem->text.indexOf(QLatin1Char('\t'));
+            const auto text = shortcutIndex >= 0 ? menuItem->text.left(shortcutIndex) : menuItem->text;
+            const auto shortcut = shortcutIndex >= 0 ? menuItem->text.mid(shortcutIndex + 1) : QString();
+
+            const auto contentRight = rect.right() + 1 - padding - arrowWidth;
+            const auto textWidth = qMax(0, contentRight - shortcutWidth - x);
+
+            const QRect textRect(x, rect.top() + 1, textWidth, rect.height());
+
+            auto font = menuItem->font;
+
+            if (menuItem->menuItemType == QStyleOptionMenuItem::DefaultItem) {
+                font.setBold(true);
+            }
+
+            painter->setFont(font);
+            painter->setPen(foreground);
+
+            auto textFlags = int(visualAlignment(menuItem->direction, Qt::AlignLeft | Qt::AlignVCenter)) | Qt::TextSingleLine | Qt::TextShowMnemonic;
+
+            if (!styleHint(SH_UnderlineShortcut, menuItem, widget)) {
+                textFlags |= Qt::TextHideMnemonic;
+            }
+
+            const QFontMetrics fontMetrics(font);
+            const auto elidedText = fontMetrics.elidedText(text, Qt::ElideRight, textWidth, Qt::TextShowMnemonic);
+
+            painter->drawText(visual(textRect), textFlags, elidedText);
+
+            // Shortcut column.
+            if (!shortcut.isEmpty() && shortcutWidth > 0) {
+                const QRect shortcutRect(contentRight - shortcutWidth, rect.top() + 1, shortcutWidth, rect.height());
+
+                painter->setFont(menuItem->font);
+                painter->drawText(visual(shortcutRect), visualAlignment(menuItem->direction, Qt::AlignRight | Qt::AlignVCenter) | Qt::TextSingleLine, shortcut);
+            }
+
+            // Submenu indicator.
+            if (menuItem->menuItemType == QStyleOptionMenuItem::SubMenu) {
+                const QRect arrowRect(rect.right() + 1 - padding - iconSize, centerY, iconSize, iconSize);
+
+                drawMenuSubMenuArrow(painter, visual(arrowRect), foreground, rtl);
+            }
+
+            painter->restore();
+            return;
+        }
+    }
+
+    // The menu panel already paints the background.
+    if (element == CE_MenuEmptyArea && qobject_cast<const QMenu *>(widget)) {
         return;
     }
 
@@ -877,6 +1189,20 @@ void NmcWidgetStyle::drawPrimitive(PrimitiveElement element, const QStyleOption 
         drawRadioButtonIndicator(option, painter);
         return;
 
+    case PE_PanelMenu:
+        if (qobject_cast<const QMenu *>(widget)) {
+            drawMenuPanel(option, painter);
+            return;
+        }
+        break;
+
+    case PE_FrameMenu:
+        if (qobject_cast<const QMenu *>(widget)) {
+            // The frame is already painted by drawMenuPanel().
+            return;
+        }
+        break;
+
     default:
         break;
     }
@@ -1022,6 +1348,23 @@ int NmcWidgetStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
 {
     if (!NmcDesignTokens::isValid()) {
         return QProxyStyle::pixelMetric(metric, option, widget);
+    }
+
+    if (qobject_cast<const QMenu *>(widget)) {
+        switch (metric) {
+        case PM_MenuHMargin:
+        case PM_MenuVMargin:
+            return menuPadding();
+
+        case PM_MenuPanelWidth:
+            return normalStrokeWidth();
+
+        case PM_SmallIconSize:
+            return menuIconSize();
+
+        default:
+            break;
+        }
     }
 
     switch (metric) {
@@ -1173,6 +1516,36 @@ QSize NmcWidgetStyle::sizeFromContents(ContentsType type, const QStyleOption *op
 
     if (!NmcDesignTokens::isValid()) {
         return size;
+    }
+
+    if (type == CT_MenuItem && qobject_cast<const QMenu *>(widget)) {
+        const auto *menuItem = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+
+        if (isSupportedMenuItem(menuItem)) {
+            if (menuItem->menuItemType == QStyleOptionMenuItem::Separator) {
+                return QSize(1, normalStrokeWidth() + 2 * menuPadding());
+            }
+
+            const auto shortcutIndex = menuItem->text.indexOf(QLatin1Char('\t'));
+            const auto text = shortcutIndex >= 0 ? menuItem->text.left(shortcutIndex) : menuItem->text;
+
+            auto font = menuItem->font;
+
+            if (menuItem->menuItemType == QStyleOptionMenuItem::DefaultItem) {
+                font.setBold(true);
+            }
+
+            const QFontMetrics metrics(font);
+            const auto textWidth = metrics.size(Qt::TextSingleLine | Qt::TextShowMnemonic, text).width();
+            const auto contentHeight = qMax(metrics.height(), menuIconSize());
+
+            const auto width =
+                textWidth + 2 * menuItemHorizontalPadding() + menuCheckColumnWidth(menuItem) + menuIconColumnWidth(menuItem) + menuArrowColumnWidth();
+
+            const auto height = qMax(menuItemMinimumHeight(), contentHeight + 2 * menuItemVerticalPadding());
+
+            return QSize(qMax(size.width(), width), height);
+        }
     }
 
     if (type == CT_LineEdit && isSupportedLineEdit(widget)) {
