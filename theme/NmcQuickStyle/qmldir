@@ -9,3 +9,4 @@ MenuSeparator 2.15 MenuSeparator.qml
 ScrollBar 2.15 ScrollBar.qml
 ScrollIndicator 2.15 ScrollIndicator.qml
 ProgressBar 2.15 ProgressBar.qml
+ToolTip 2.15 ToolTip.qml

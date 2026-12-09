@@ -395,6 +395,15 @@ QtObject {
 
     readonly property int progressBarMinimumWidth: metric("sizingComponent20", 160)
 
+    // Tooltip appearance
+    readonly property color toolTipBackground: text
+    readonly property color toolTipText: background
+    readonly property int toolTipRadius: radiusExtraSmall
+    readonly property int toolTipHorizontalPadding: spacingStandard
+    readonly property int toolTipVerticalPadding: spacingMedium
+    readonly property int toolTipOffset: spacingSmall
+    readonly property int toolTipMargins: spacingMedium
+
     // Typography sizes
     readonly property int microcopyFontPixelSize:
         fontSize("microcopy-regular", 12)

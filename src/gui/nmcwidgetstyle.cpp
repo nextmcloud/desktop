@@ -5,6 +5,7 @@
 
 #include "nmcdesignpalette.h"
 #include "nmcdesigntokens.h"
+#include "nmcdesigntypography.h"
 #include "theme.h"
 
 #include <QAbstractItemView>
@@ -27,7 +28,9 @@
 #include <QScrollBar>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QTimer>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVariant>
 #include <QWidget>
 #include <QtMath>
@@ -128,6 +131,14 @@ int scrollBarMinimumLength()
 int progressBarHeight()
 {
     return odsMetric(QStringLiteral("sizingComponent4"), 8);
+}
+int toolTipRadius()
+{
+    return odsMetric(QStringLiteral("radiusExtraSmall"), 6);
+}
+int toolTipPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent3"), 8);
 }
 
 bool isEnabled(const QStyleOption *option)
@@ -326,6 +337,28 @@ void drawRoundedSurface(QPainter *painter, const QRectF &rect, qreal radius, con
     painter->setPen(stroke > 0 ? QPen(border, stroke) : QPen(Qt::NoPen));
     painter->drawRoundedRect(rect, radius, radius);
     painter->restore();
+}
+
+// Tooltip rendering and palette synchronization.
+void applyToolTipPalette()
+{
+    auto palette = QToolTip::palette();
+    const auto background = odsColor(QStringLiteral("coloursBasicText"), palette.color(QPalette::Inactive, QPalette::ToolTipBase));
+    const auto foreground = odsColor(QStringLiteral("coloursBasicBackground"), palette.color(QPalette::Inactive, QPalette::ToolTipText));
+    palette.setColor(QPalette::ToolTipBase, background);
+    palette.setColor(QPalette::ToolTipText, foreground);
+    QToolTip::setPalette(palette);
+}
+
+void applyToolTipFont()
+{
+    QToolTip::setFont(NmcDesignTypography::font(QStringLiteral("body-s-regular"), QApplication::font()));
+}
+
+void drawToolTipPanel(const QStyleOption *option, QPainter *painter)
+{
+    const auto background = odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Inactive, QPalette::ToolTipBase));
+    drawRoundedSurface(painter, QRectF(option->rect), toolTipRadius(), background);
 }
 
 void drawFocusOutline(QPainter *painter, const QRectF &rect, qreal radius, const QStyleOption *option)
@@ -837,6 +870,23 @@ void NmcWidgetStyle::install(const QString &preferredBaseStyle)
     const auto basePalette = QApplication::palette();
     QApplication::setStyle(new NmcWidgetStyle(baseStyle));
     QApplication::setPalette(NmcDesignPalette::create(basePalette, Theme::instance()->darkMode()));
+    if (NmcDesignTokens::isValid()) {
+        applyToolTipPalette();
+        applyToolTipFont();
+        // Reapply after startup font and palette initialization has completed.
+        QTimer::singleShot(0, qApp, [] {
+            applyToolTipPalette();
+            applyToolTipFont();
+        });
+        QObject::connect(
+            Theme::instance(),
+            &Theme::darkModeChanged,
+            qApp,
+            [] {
+                applyToolTipPalette();
+            },
+            Qt::QueuedConnection);
+    }
     qCInfo(lcNmcWidgetStyle) << "Installed ODS widget style" << "base style:" << baseStyleName;
 }
 
@@ -993,6 +1043,9 @@ void NmcWidgetStyle::drawPrimitive(PrimitiveElement element, const QStyleOption 
     case PE_IndicatorRadioButton:
         drawRadioButtonIndicator(option, painter);
         return;
+    case PE_PanelTipLabel:
+        drawToolTipPanel(option, painter);
+        return;
     case PE_PanelMenu:
         if (qobject_cast<const QMenu *>(widget)) {
             drawMenuPanel(option, painter);
@@ -1116,6 +1169,8 @@ int NmcWidgetStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
         }
     }
     switch (metric) {
+    case PM_ToolTipLabelFrameWidth:
+        return qMax(0, toolTipPadding() - 1);
     case PM_IndicatorWidth:
     case PM_IndicatorHeight:
     case PM_ExclusiveIndicatorWidth:

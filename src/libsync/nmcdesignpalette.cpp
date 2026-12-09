@@ -39,27 +39,23 @@ QPalette NmcDesignPalette::create(const QPalette &basePalette, bool darkMode)
 
     // Backgrounds
     setColor(QPalette::Window, QStringLiteral("coloursBasicBackground"));
-
     setColor(QPalette::Base, QStringLiteral("coloursBasicBackground"));
-
     setColor(QPalette::AlternateBase, QStringLiteral("coloursBasicBackgroundSubtle"));
-
     setColor(QPalette::Button, QStringLiteral("coloursBasicBackgroundSubtle"));
 
     // Text
     setColor(QPalette::WindowText, QStringLiteral("coloursBasicText"));
-
     setColor(QPalette::Text, QStringLiteral("coloursBasicText"));
-
     setColor(QPalette::ButtonText, QStringLiteral("coloursBasicText"));
-
     setColor(QPalette::PlaceholderText, QStringLiteral("coloursBasicTextRecessive"));
+
+    // Tooltips use inverse surface colors.
+    setColor(QPalette::ToolTipBase, QStringLiteral("coloursBasicText"));
+    setColor(QPalette::ToolTipText, QStringLiteral("coloursBasicBackground"));
 
     // Accent and selection
     setColor(QPalette::Highlight, QStringLiteral("coloursBasicAccent"));
-
     setColor(QPalette::HighlightedText, QStringLiteral("coloursBasicTextOnAccent"));
-
     setColor(QPalette::Accent, QStringLiteral("coloursBasicAccent"));
 
     // Links
@@ -69,26 +65,17 @@ QPalette NmcDesignPalette::create(const QPalette &basePalette, bool darkMode)
 
     // Surfaces and borders
     setColor(QPalette::Light, QStringLiteral("coloursBasicBackgroundCard"));
-
     setColor(QPalette::Mid, QStringLiteral("coloursBasicStrokeSubtle"));
 
     // Disabled controls
     setDisabledColor(QPalette::Text, QStringLiteral("coloursInteractionStatesDisabledTextDisabled"));
-
     setDisabledColor(QPalette::WindowText, QStringLiteral("coloursInteractionStatesDisabledTextDisabled"));
-
     setDisabledColor(QPalette::ButtonText, QStringLiteral("coloursInteractionStatesDisabledTextDisabled"));
-
     setDisabledColor(QPalette::Button, QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"));
-
     setDisabledColor(QPalette::Highlight, QStringLiteral("coloursInteractionStatesDisabledAccentDisabled"));
-
     setDisabledColor(QPalette::HighlightedText, QStringLiteral("coloursInteractionStatesDisabledTextDisabled"));
-
     setDisabledColor(QPalette::Accent, QStringLiteral("coloursInteractionStatesDisabledAccentDisabled"));
-
     setDisabledColor(QPalette::Base, QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"));
-
     setDisabledColor(QPalette::PlaceholderText, QStringLiteral("coloursInteractionStatesDisabledTextDisabled"));
 
     qCInfo(lcNmcDesignPalette) << "Created ODS palette"
