@@ -36,6 +36,10 @@
 #include <QDesktopServices>
 #include <QApplication>
 
+#ifdef Q_OS_MACOS
+#include "common/utility_mac_sandbox.h"
+#endif
+
 using namespace Qt::StringLiterals;
 
 namespace OCC {
@@ -118,35 +122,20 @@ void OwncloudSetupWizard::startWizard()
     // The sandbox home is not a suitable external location for classic sync.
     // Require the user to choose a folder so macOS can grant access to it.
     localFolder.clear();
+
+    qCInfo(lcWizard) << "Real home:" << Utility::getRealHomeDirectory();
+    qCInfo(lcWizard) << "Qt home:" << QDir::homePath();
 #else
-    // If it is a relative path, prepend the user's home directory; otherwise use it as an absolute path.
+    // If it is a relative path, prepend the user's home directory;
+    // otherwise use it as an absolute path.
     if (!QDir(localFolder).isAbsolute()) {
         const auto homeDirectory = QDir::homePath();
         localFolder = QDir(homeDirectory).filePath(localFolder);
     }
 #endif
-
-    #ifdef Q_OS_MACOS
-    qCInfo(lcWizard) << "Real home:" << Utility::getRealHomeDirectory();
-    qCInfo(lcWizard) << "Qt home:" << QDir::homePath();
-    #endif
 
     qCInfo(lcWizard) << "Initial localFolder:" << localFolder;
 
-#ifdef Q_OS_MACOS
-    // The sandbox home is not a suitable external location for classic sync.
-    // Require the user to choose a folder so macOS can grant access to it.
-    localFolder.clear();
-#else
-    // If it is a relative path, prepend the user's home directory; otherwise
-    // use it as an absolute path.
-    if (!QDir(localFolder).isAbsolute()) {
-        const auto homeDirectory = QDir::homePath();
-        localFolder = QDir(homeDirectory).filePath(localFolder);
-    }
-#endif
-
-    _ocWizard->setProperty("localFolder", localFolder);
     {
         ConfigFile cfg;
         if (!cfg.overrideLocalDir().isEmpty()) {
@@ -161,13 +150,16 @@ void OwncloudSetupWizard::startWizard()
     _ocWizard->setRemoteFolder(_remoteFolder);
 
     const auto isEnforcedServerSetup =
-        Theme::instance()->startLoginFlowAutomatically() && Theme::instance()->forceOverrideServerUrl() && !account->url().isEmpty();
+        Theme::instance()->startLoginFlowAutomatically()
+        && Theme::instance()->forceOverrideServerUrl()
+        && !account->url().isEmpty();
 
 #ifdef WITH_PROVIDERS
     const auto startPage = isEnforcedServerSetup ? WizardCommon::Page_ServerSetup : WizardCommon::Page_Welcome;
 #else // WITH_PROVIDERS
     const auto startPage = WizardCommon::Page_ServerSetup;
 #endif // WITH_PROVIDERS
+
     _ocWizard->setStartId(startPage);
     _ocWizard->restart();
     _ocWizard->adjustWizardSize();
