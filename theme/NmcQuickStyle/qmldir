@@ -21,3 +21,6 @@ NmcRadioIndicator 2.15 NmcRadioIndicator.qml
 NmcSwitchIndicator 2.15 NmcSwitchIndicator.qml
 NmcDelegateContent 2.15 NmcDelegateContent.qml
 NmcDelegateBackground 2.15 NmcDelegateBackground.qml
+ComboBox 2.15 ComboBox.qml
+SpinBox 2.15 SpinBox.qml
+NmcChevron 2.15 NmcChevron.qml

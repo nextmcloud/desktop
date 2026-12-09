@@ -261,6 +261,18 @@ QtObject {
     readonly property int fieldHorizontalPadding: spacingStandard
     readonly property int fieldVerticalPadding: spacingMedium
 
+    readonly property int fieldArrowAreaWidth: metric("sizingComponent12", 32)
+    readonly property int fieldArrowSize: smallIconSize
+    readonly property int fieldArrowRadius: radiusExtraSmall
+    readonly property int spinBoxMinimumWidth: metric("sizingComponent17", 80)
+    readonly property int comboBoxPopupSpacing: spacingSmall
+
+    function fieldArrowBackground(enabled, pressed, hovered) {
+        if (!enabled)
+            return "transparent";
+        return pressed ? backgroundPressed : hovered ? backgroundHover : "transparent";
+    }
+
     // Input field appearance
     function inputBackground(enabled) {
         return enabled ? fieldBackground : disabledBackground;

@@ -65,6 +65,9 @@
         <file>theme/NmcQuickStyle/CheckBox.qml</file>
         <file>theme/NmcQuickStyle/RadioButton.qml</file>
         <file>theme/NmcQuickStyle/Switch.qml</file>
+        <file>theme/NmcQuickStyle/ComboBox.qml</file>
+        <file>theme/NmcQuickStyle/SpinBox.qml</file>
+        <file>theme/NmcQuickStyle/NmcChevron.qml</file>
         <file>src/gui/ResolveConflictsDialog.qml</file>
         <file>src/gui/ConflictDelegate.qml</file>
         <file>src/gui/ConflictItemFileInfo.qml</file>
