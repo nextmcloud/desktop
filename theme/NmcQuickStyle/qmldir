@@ -6,3 +6,6 @@ TextArea 2.15 TextArea.qml
 Menu 2.15 Menu.qml
 MenuItem 2.15 MenuItem.qml
 MenuSeparator 2.15 MenuSeparator.qml
+ScrollBar 2.15 ScrollBar.qml
+ScrollIndicator 2.15 ScrollIndicator.qml
+ProgressBar 2.15 ProgressBar.qml

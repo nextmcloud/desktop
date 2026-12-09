@@ -1,4 +1,3 @@
-
 // SPDX-FileCopyrightText: 2026 T-Systems International
 // SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -10,10 +9,14 @@
 
 #include <QAbstractItemView>
 #include <QAbstractSpinBox>
+#include <QAction>
 #include <QApplication>
 #include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
+#include <QFont>
+#include <QFontMetrics>
+#include <QIcon>
 #include <QLineEdit>
 #include <QLoggingCategory>
 #include <QMenu>
@@ -21,9 +24,11 @@
 #include <QPainterPath>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScrollBar>
 #include <QStyleFactory>
 #include <QStyleOption>
 #include <QToolButton>
+#include <QVariant>
 #include <QWidget>
 #include <QtMath>
 
@@ -38,83 +43,141 @@ namespace
 int odsMetric(const QString &token, int fallback)
 {
     const auto value = NmcDesignTokens::metric(token);
-
     return value >= 0 ? qRound(value) : fallback;
 }
 
 QColor odsColor(const QString &token, const QColor &fallback)
 {
     const auto value = NmcDesignTokens::color(token, Theme::instance()->darkMode());
-
     return value.isValid() ? value : fallback;
 }
 
+// Shared desktop geometry.
 int controlRadius()
 {
     return odsMetric(QStringLiteral("radiusSmall"), 8);
 }
-
 int indicatorRadius()
 {
     return odsMetric(QStringLiteral("radiusExtraSmall"), 6);
 }
-
 int normalStrokeWidth()
 {
     return odsMetric(QStringLiteral("strokes1"), 1);
 }
-
 int thickStrokeWidth()
 {
     return odsMetric(QStringLiteral("strokes2"), 2);
 }
-
 int fieldMinimumHeight()
 {
     return odsMetric(QStringLiteral("sizingComponent13"), 40);
 }
-
 int fieldHorizontalPadding()
 {
     return odsMetric(QStringLiteral("spacingComponent4"), 12);
 }
-
 int fieldVerticalPadding()
 {
     return odsMetric(QStringLiteral("spacingComponent3"), 8);
 }
-
 int fieldArrowAreaWidth()
 {
     return odsMetric(QStringLiteral("sizingComponent12"), 32);
 }
-
 int fieldArrowSize()
 {
     return odsMetric(QStringLiteral("sizingComponent7"), 16);
 }
-
-int fieldContentHeight(const QStyleOption *option)
+int menuPadding()
 {
-    return option ? option->fontMetrics.height() : 0;
+    return odsMetric(QStringLiteral("spacingComponent2"), 4);
+}
+int menuItemHorizontalPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent4"), 12);
+}
+int menuItemVerticalPadding()
+{
+    return odsMetric(QStringLiteral("spacingComponent3"), 8);
+}
+int menuItemMinimumHeight()
+{
+    return odsMetric(QStringLiteral("sizingComponent13"), 40);
+}
+int menuIconSize()
+{
+    return odsMetric(QStringLiteral("sizingComponent7"), 16);
+}
+int menuItemSpacing()
+{
+    return odsMetric(QStringLiteral("spacingComponent3"), 8);
+}
+int scrollBarExtent()
+{
+    return odsMetric(QStringLiteral("sizingComponent6"), 12);
+}
+int scrollBarHandleWidth()
+{
+    return odsMetric(QStringLiteral("sizingComponent4"), 8);
+}
+int scrollBarMinimumLength()
+{
+    return odsMetric(QStringLiteral("sizingComponent12"), 32);
+}
+int progressBarHeight()
+{
+    return odsMetric(QStringLiteral("sizingComponent4"), 8);
+}
+
+bool isEnabled(const QStyleOption *option)
+{
+    return option->state.testFlag(QStyle::State_Enabled);
+}
+bool isHovered(const QStyleOption *option)
+{
+    return isEnabled(option) && option->state.testFlag(QStyle::State_MouseOver);
+}
+bool isPressed(const QStyleOption *option)
+{
+    return isEnabled(option) && option->state.testFlag(QStyle::State_Sunken);
+}
+bool isChecked(const QStyleOption *option)
+{
+    return option->state.testFlag(QStyle::State_On);
+}
+bool isFocused(const QStyleOption *option)
+{
+    return isEnabled(option) && option->state.testFlag(QStyle::State_HasFocus);
 }
 
 bool isSupportedLineEdit(const QWidget *widget)
 {
     const auto *lineEdit = qobject_cast<const QLineEdit *>(widget);
-
     if (!lineEdit || !lineEdit->hasFrame()) {
         return false;
     }
-
-    // Embedded editors are styled by their parent complex control.
     for (auto *parent = lineEdit->parentWidget(); parent; parent = parent->parentWidget()) {
         if (qobject_cast<const QAbstractSpinBox *>(parent) || qobject_cast<const QComboBox *>(parent)) {
             return false;
         }
     }
-
     return true;
+}
+
+bool isEmbeddedFieldEditor(const QWidget *widget)
+{
+    const auto *lineEdit = qobject_cast<const QLineEdit *>(widget);
+    if (!lineEdit) {
+        return false;
+    }
+    if (const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(lineEdit->parentWidget())) {
+        return spinBox->hasFrame();
+    }
+    if (const auto *comboBox = qobject_cast<const QComboBox *>(lineEdit->parentWidget())) {
+        return comboBox->hasFrame();
+    }
+    return false;
 }
 
 bool isSupportedSpinBox(const QStyleOptionComplex *option)
@@ -129,128 +192,95 @@ bool isSupportedComboBox(const QStyleOptionComplex *option)
     return comboBox && comboBox->frame;
 }
 
-bool isEmbeddedFieldEditor(const QWidget *widget)
+bool isSupportedPushButton(const QStyleOptionButton *option)
 {
-    const auto *lineEdit = qobject_cast<const QLineEdit *>(widget);
-
-    if (!lineEdit) {
-        return false;
-    }
-
-    if (const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(lineEdit->parentWidget())) {
-        return spinBox->hasFrame();
-    }
-
-    if (const auto *comboBox = qobject_cast<const QComboBox *>(lineEdit->parentWidget())) {
-        return comboBox->hasFrame();
-    }
-
-    return false;
+    return option && !option->features.testFlag(QStyleOptionButton::Flat) && !option->features.testFlag(QStyleOptionButton::HasMenu)
+        && !option->features.testFlag(QStyleOptionButton::CommandLinkButton);
 }
 
-bool isEnabled(const QStyleOption *option)
+bool isSupportedToolButton(const QStyleOptionToolButton *option)
 {
-    return option->state.testFlag(QStyle::State_Enabled);
+    return option && !option->features.testFlag(QStyleOptionToolButton::MenuButtonPopup) && !option->features.testFlag(QStyleOptionToolButton::HasMenu)
+        && option->arrowType == Qt::NoArrow && !option->icon.isNull() && option->text.isEmpty();
 }
 
-bool isHovered(const QStyleOption *option)
+bool isSupportedMenuItem(const QStyleOptionMenuItem *option)
 {
-    return isEnabled(option) && option->state.testFlag(QStyle::State_MouseOver);
+    return option
+        && (option->menuItemType == QStyleOptionMenuItem::Normal || option->menuItemType == QStyleOptionMenuItem::DefaultItem
+            || option->menuItemType == QStyleOptionMenuItem::SubMenu
+            || (option->menuItemType == QStyleOptionMenuItem::Separator && option->text.isEmpty() && option->icon.isNull()));
 }
 
-bool isPressed(const QStyleOption *option)
+bool isSupportedProgressBar(const QStyleOptionProgressBar *option)
 {
-    return isEnabled(option) && option->state.testFlag(QStyle::State_Sunken);
-}
-
-bool isChecked(const QStyleOption *option)
-{
-    return option->state.testFlag(QStyle::State_On);
-}
-
-bool isFocused(const QStyleOption *option)
-{
-    return isEnabled(option) && option->state.testFlag(QStyle::State_HasFocus);
+    return option && !option->textVisible && option->maximum > option->minimum;
 }
 
 QPalette itemViewPalette(const QPalette &basePalette)
 {
     auto palette = basePalette;
-
-    const auto selectionBackground = odsColor(QStringLiteral("coloursShadesAccentsAccentSubtle"), palette.color(QPalette::Highlight));
-
-    const auto selectionText = odsColor(QStringLiteral("coloursShadesAccentsTextOnAccentSubtle"), palette.color(QPalette::HighlightedText));
-
+    const auto background = odsColor(QStringLiteral("coloursShadesAccentsAccentSubtle"), palette.color(QPalette::Highlight));
+    const auto text = odsColor(QStringLiteral("coloursShadesAccentsTextOnAccentSubtle"), palette.color(QPalette::HighlightedText));
     for (const auto group : {QPalette::Active, QPalette::Inactive}) {
-        palette.setColor(group, QPalette::Highlight, selectionBackground);
-
-        palette.setColor(group, QPalette::HighlightedText, selectionText);
+        palette.setColor(group, QPalette::Highlight, background);
+        palette.setColor(group, QPalette::HighlightedText, text);
     }
-
     return palette;
 }
 
 qreal pillButtonRadius(const QRectF &rect)
 {
-    const auto fullRadius = odsMetric(QStringLiteral("radiusFull"), 999);
-
-    return qMin(qreal(fullRadius), qMin(rect.width(), rect.height()) / 2.0);
+    return qMax(0.0, qMin(qreal(odsMetric(QStringLiteral("radiusFull"), 999)), qMin(rect.width(), rect.height()) / 2.0));
 }
 
 QColor accentColor(const QStyleOption *option)
 {
     const auto fallback = option->palette.color(QPalette::Highlight);
-
     if (!isEnabled(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesDisabledAccentDisabled"), option->palette.color(QPalette::Disabled, QPalette::Highlight));
     }
-
     if (isPressed(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesPressedAccentPressed"), fallback);
     }
-
     if (isHovered(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesHoverAccentHover"), fallback);
     }
-
     return odsColor(QStringLiteral("coloursBasicAccent"), fallback);
 }
 
 QColor backgroundColor(const QStyleOption *option)
 {
     const auto fallback = option->palette.color(QPalette::Button);
-
     if (!isEnabled(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"), option->palette.color(QPalette::Disabled, QPalette::Button));
     }
-
     if (isPressed(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundSubtlePressed"), fallback);
     }
-
     if (isHovered(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundSubtleHover"), fallback);
     }
-
     return odsColor(QStringLiteral("coloursBasicBackgroundSubtle"), fallback);
+}
+
+QColor focusColor(const QStyleOption *option)
+{
+    return odsColor(QStringLiteral("coloursInteractionStatesFocusFocus"), option->palette.color(QPalette::WindowText));
 }
 
 QColor strokeColor(const QStyleOption *option)
 {
     const auto fallback = option->palette.color(QPalette::Mid);
-
     if (!isEnabled(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), fallback);
     }
-
     if (isFocused(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesFocusFocus"), fallback);
     }
-
     if (isHovered(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesHoverStrokeSubtleHover"), fallback);
     }
-
     return odsColor(QStringLiteral("coloursBasicStrokeSubtle"), fallback);
 }
 
@@ -260,13 +290,12 @@ QColor textOnAccentColor(const QStyleOption *option)
         return odsColor(QStringLiteral("coloursInteractionStatesDisabledTextOnAccentDisabled"),
                         option->palette.color(QPalette::Disabled, QPalette::HighlightedText));
     }
-
     return odsColor(QStringLiteral("coloursBasicTextOnAccent"), option->palette.color(QPalette::HighlightedText));
 }
 
-QColor focusColor(const QStyleOption *option)
+QColor disabledTextColor(const QStyleOption *option)
 {
-    return odsColor(QStringLiteral("coloursInteractionStatesFocusFocus"), option->palette.color(QPalette::WindowText));
+    return odsColor(QStringLiteral("coloursInteractionStatesDisabledTextDisabled"), option->palette.color(QPalette::Disabled, QPalette::Text));
 }
 
 QColor fieldBackgroundColor(const QStyleOption *option)
@@ -274,120 +303,94 @@ QColor fieldBackgroundColor(const QStyleOption *option)
     if (!isEnabled(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"), option->palette.color(QPalette::Disabled, QPalette::Base));
     }
-
     return odsColor(QStringLiteral("coloursBasicBackground"), option->palette.color(QPalette::Base));
 }
 
 QColor fieldBorderColor(const QStyleOption *option)
 {
-    const auto fallback = option->palette.color(QPalette::Mid);
-
-    if (!isEnabled(option)) {
-        return odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), fallback);
-    }
-
     if (isFocused(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesFocusStrokeActive"), focusColor(option));
     }
-
-    if (isHovered(option)) {
-        return odsColor(QStringLiteral("coloursInteractionStatesHoverStrokeSubtleHover"), fallback);
-    }
-
-    return odsColor(QStringLiteral("coloursBasicStrokeSubtle"), fallback);
+    return strokeColor(option);
 }
 
-void drawInputField(const QStyleOption *option, QPainter *painter)
-{
-    painter->save();
-
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const auto width = isFocused(option) ? thickStrokeWidth() : normalStrokeWidth();
-
-    const auto inset = width / 2.0;
-
-    const auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
-
-    const auto radius = qreal(controlRadius());
-
-    painter->setBrush(fieldBackgroundColor(option));
-
-    painter->setPen(QPen(fieldBorderColor(option), width));
-
-    painter->drawRoundedRect(rect, radius, radius);
-
-    painter->restore();
-}
-
-void drawFieldArrow(QPainter *painter, const QRect &rect, const QStyleOption *option, Qt::ArrowType arrow, bool enabled)
+// Shared painting helpers.
+void drawRoundedSurface(QPainter *painter, const QRectF &rect, qreal radius, const QColor &background, const QColor &border = Qt::transparent, int stroke = 0)
 {
     if (!rect.isValid()) {
         return;
     }
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setBrush(background);
+    painter->setPen(stroke > 0 ? QPen(border, stroke) : QPen(Qt::NoPen));
+    painter->drawRoundedRect(rect, radius, radius);
+    painter->restore();
+}
+
+void drawFocusOutline(QPainter *painter, const QRectF &rect, qreal radius, const QStyleOption *option)
+{
+    const auto width = thickStrokeWidth();
+    const auto inset = width / 2.0;
+    drawRoundedSurface(painter, rect.adjusted(inset, inset, -inset, -inset), radius, Qt::transparent, focusColor(option), width);
+}
+
+void drawInputField(const QStyleOption *option, QPainter *painter)
+{
+    const auto width = isFocused(option) ? thickStrokeWidth() : normalStrokeWidth();
+    const auto inset = width / 2.0;
+    drawRoundedSurface(painter,
+                       QRectF(option->rect).adjusted(inset, inset, -inset, -inset),
+                       controlRadius(),
+                       fieldBackgroundColor(option),
+                       fieldBorderColor(option),
+                       width);
+}
+
+void drawChevron(QPainter *painter, const QRect &rect, const QColor &color, Qt::ArrowType arrow)
+{
+    if (!rect.isValid()) {
+        return;
+    }
+    const auto center = QRectF(rect).center();
+    const auto size = qMin(fieldArrowSize(), qMin(rect.width(), rect.height()));
+    const auto halfWidth = size * 0.28;
+    const auto halfHeight = size * 0.15;
+    QPainterPath path;
+    path.moveTo(-halfWidth, -halfHeight);
+    path.lineTo(0, halfHeight);
+    path.lineTo(halfWidth, -halfHeight);
 
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const auto color = enabled
-        ? odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Text))
-        : odsColor(QStringLiteral("coloursInteractionStatesDisabledTextDisabled"), option->palette.color(QPalette::Disabled, QPalette::Text));
-
-    const auto center = QRectF(rect).center();
-    const auto size = qMin(qreal(fieldArrowSize()), qreal(qMin(rect.width(), rect.height())));
-    const auto halfWidth = size * 0.28;
-    const auto halfHeight = size * 0.15;
-
-    QPainterPath path;
-
+    painter->translate(center);
     if (arrow == Qt::UpArrow) {
-        path.moveTo(center.x() - halfWidth, center.y() + halfHeight);
-        path.lineTo(center.x(), center.y() - halfHeight);
-        path.lineTo(center.x() + halfWidth, center.y() + halfHeight);
-    } else {
-        path.moveTo(center.x() - halfWidth, center.y() - halfHeight);
-        path.lineTo(center.x(), center.y() + halfHeight);
-        path.lineTo(center.x() + halfWidth, center.y() - halfHeight);
+        painter->rotate(180);
+    } else if (arrow == Qt::LeftArrow) {
+        painter->rotate(90);
+    } else if (arrow == Qt::RightArrow) {
+        painter->rotate(-90);
     }
-
     painter->setBrush(Qt::NoBrush);
     painter->setPen(QPen(color, thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     painter->drawPath(path);
     painter->restore();
 }
 
-void drawFieldSubControlBackground(QPainter *painter, const QRect &rect, const QStyleOptionComplex *option, QStyle::SubControl subControl, bool enabled)
+void drawFieldArrow(QPainter *painter, const QRect &rect, const QStyleOption *option, Qt::ArrowType arrow, bool enabled)
 {
-    if (!enabled || !rect.isValid() || !option->activeSubControls.testFlag(subControl)) {
-        return;
-    }
-
-    if (!isHovered(option) && !isPressed(option)) {
-        return;
-    }
-
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const auto color = isPressed(option) ? odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundPressed"), option->palette.color(QPalette::Button))
-                                         : odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundHover"), option->palette.color(QPalette::Button));
-
-    const auto radius = qreal(indicatorRadius());
-
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(color);
-    painter->drawRoundedRect(QRectF(rect).adjusted(2, 2, -2, -2), radius, radius);
-    painter->restore();
+    const auto color = enabled ? odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Text)) : disabledTextColor(option);
+    drawChevron(painter, rect, color, arrow);
 }
 
-bool isSupportedPushButton(const QStyleOptionButton *option)
+void drawFieldSubControlBackground(QPainter *painter, const QRect &rect, const QStyleOptionComplex *option, QStyle::SubControl subControl, bool enabled)
 {
-    if (!option) {
-        return false;
+    if (!enabled || !option->activeSubControls.testFlag(subControl) || (!isHovered(option) && !isPressed(option))) {
+        return;
     }
-
-    return !option->features.testFlag(QStyleOptionButton::Flat) && !option->features.testFlag(QStyleOptionButton::HasMenu)
-        && !option->features.testFlag(QStyleOptionButton::CommandLinkButton);
+    const auto color = isPressed(option) ? odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundPressed"), option->palette.color(QPalette::Button))
+                                         : odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundHover"), option->palette.color(QPalette::Button));
+    drawRoundedSurface(painter, QRectF(rect).adjusted(2, 2, -2, -2), indicatorRadius(), color);
 }
 
 enum class ButtonVariant {
@@ -401,31 +404,23 @@ ButtonVariant buttonVariant(const QStyleOptionButton *option, const QWidget *wid
 {
     if (widget) {
         const auto variant = widget->property("nmcVariant").toString();
-
         if (variant == QStringLiteral("primary")) {
             return ButtonVariant::Primary;
         }
-
         if (variant == QStringLiteral("secondary")) {
             return ButtonVariant::Secondary;
         }
-
         if (variant == QStringLiteral("tertiary")) {
             return ButtonVariant::Tertiary;
         }
-
         if (variant == QStringLiteral("destructive")) {
             return ButtonVariant::Destructive;
         }
-
-        // Preserve compatibility with the previous property.
         const auto primary = widget->property("nmcPrimary");
-
         if (primary.isValid()) {
             return primary.toBool() ? ButtonVariant::Primary : ButtonVariant::Secondary;
         }
     }
-
     return option->features.testFlag(QStyleOptionButton::DefaultButton) ? ButtonVariant::Primary : ButtonVariant::Secondary;
 }
 
@@ -434,230 +429,150 @@ QColor destructiveColor(const QStyleOption *option)
     if (!isEnabled(option)) {
         return backgroundColor(option);
     }
-
     if (isPressed(option)) {
         return odsColor(QStringLiteral("coloursFunctionalDestructivePressed"), QColor("#660700"));
     }
-
     if (isHovered(option)) {
         return odsColor(QStringLiteral("coloursFunctionalDestructiveHovered"), QColor("#970b00"));
     }
-
     return odsColor(QStringLiteral("coloursFunctionalDestructiveStandard"), QColor("#c20d00"));
 }
 
-void drawFocusOutline(QPainter *painter, const QRectF &rect, qreal radius, const QStyleOption *option)
+QColor buttonTextColor(const QStyleOptionButton *option, ButtonVariant variant)
 {
-    const auto width = thickStrokeWidth();
+    if (!isEnabled(option)) {
+        return variant == ButtonVariant::Primary ? textOnAccentColor(option) : disabledTextColor(option);
+    }
+    const auto fallback = option->palette.color(QPalette::ButtonText);
+    if (variant == ButtonVariant::Primary) {
+        return textOnAccentColor(option);
+    }
+    if (variant == ButtonVariant::Destructive) {
+        return Qt::white;
+    }
+    if (variant == ButtonVariant::Tertiary) {
+        if (isPressed(option)) {
+            return odsColor(QStringLiteral("coloursInteractionStatesPressedTextPressed"), fallback);
+        }
+        if (isHovered(option)) {
+            return odsColor(QStringLiteral("coloursInteractionStatesHoverTextHover"), fallback);
+        }
+    }
+    return odsColor(QStringLiteral("coloursBasicText"), fallback);
+}
 
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(focusColor(option), width));
+void secondaryButtonColors(const QStyleOption *option, QColor &background, QColor &border, bool checked = false)
+{
+    const auto fallback = option->palette.color(QPalette::WindowText);
+    border = odsColor(QStringLiteral("coloursBasicStroke"), fallback);
+    if (!isEnabled(option)) {
+        border = odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), option->palette.color(QPalette::Disabled, QPalette::Mid));
+    } else if (isPressed(option) || checked) {
+        background = odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundPressed"), option->palette.color(QPalette::Button));
+        border = odsColor(QStringLiteral("coloursInteractionStatesPressedStrokePressed"), border);
+    } else if (isHovered(option)) {
+        background = odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundHover"), option->palette.color(QPalette::Button));
+        border = odsColor(QStringLiteral("coloursInteractionStatesHoverStrokeHover"), border);
+    }
+}
 
+void drawPillSurface(const QStyleOption *option, QPainter *painter, const QColor &background, const QColor &border)
+{
+    const auto width = normalStrokeWidth();
     const auto inset = width / 2.0;
-
-    painter->drawRoundedRect(rect.adjusted(inset, inset, -inset, -inset), radius, radius);
+    auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
+    if (isFocused(option)) {
+        rect.adjust(3, 3, -3, -3);
+    }
+    drawRoundedSurface(painter, rect, pillButtonRadius(rect), background, border, width);
+    if (isFocused(option)) {
+        const auto focusRect = QRectF(option->rect);
+        drawFocusOutline(painter, focusRect, pillButtonRadius(focusRect), option);
+    }
 }
 
 void drawPushButtonBackground(const QStyleOptionButton *option, QPainter *painter, ButtonVariant variant)
 {
-    painter->save();
-
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const auto width = normalStrokeWidth();
-    const auto inset = width / 2.0;
-
-    auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
-
-    if (isFocused(option)) {
-        rect.adjust(3, 3, -3, -3);
-    }
-
-    const auto radius = pillButtonRadius(rect);
-
     QColor background = Qt::transparent;
     QColor border = Qt::transparent;
-
     switch (variant) {
     case ButtonVariant::Primary:
         background = accentColor(option);
         border = background;
         break;
-
     case ButtonVariant::Destructive:
         background = destructiveColor(option);
         border = background;
         break;
-
     case ButtonVariant::Tertiary:
-        if (isEnabled(option) && (isHovered(option) || isPressed(option))) {
+        if (isHovered(option) || isPressed(option)) {
             background = backgroundColor(option);
         }
         break;
-
     case ButtonVariant::Secondary:
-        if (!isEnabled(option)) {
-            border = odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), option->palette.color(QPalette::Disabled, QPalette::Mid));
-
-        } else if (isPressed(option)) {
-            background = odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundPressed"), option->palette.color(QPalette::Button));
-
-            border = odsColor(QStringLiteral("coloursInteractionStatesPressedStrokePressed"), option->palette.color(QPalette::WindowText));
-
-        } else if (isHovered(option)) {
-            background = odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundHover"), option->palette.color(QPalette::Button));
-
-            border = odsColor(QStringLiteral("coloursInteractionStatesHoverStrokeHover"), option->palette.color(QPalette::WindowText));
-
-        } else {
-            border = odsColor(QStringLiteral("coloursBasicStroke"), option->palette.color(QPalette::WindowText));
-        }
-
+        secondaryButtonColors(option, background, border);
         break;
     }
-
-    painter->setBrush(background);
-    painter->setPen(QPen(border, width));
-
-    painter->drawRoundedRect(rect, radius, radius);
-
-    if (isFocused(option)) {
-        const auto focusRect = QRectF(option->rect);
-
-        drawFocusOutline(painter, focusRect, pillButtonRadius(focusRect), option);
-    }
-
-    painter->restore();
+    drawPillSurface(option, painter, background, border);
 }
 
 void drawCheckBoxIndicator(const QStyleOption *option, QPainter *painter)
 {
-    painter->save();
-
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const bool checked = isChecked(option);
-
     const bool partiallyChecked = option->state.testFlag(QStyle::State_NoChange);
-
-    const bool selected = checked || partiallyChecked;
-
+    const bool selected = isChecked(option) || partiallyChecked;
     const auto width = normalStrokeWidth();
     const auto inset = width / 2.0 + 1.0;
-
     const auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
-
-    const auto radius = qMin(qreal(indicatorRadius()), rect.width() / 4.0);
-
-    const auto background = selected ? accentColor(option) : backgroundColor(option);
-
-    const auto border = selected ? background : strokeColor(option);
-
-    painter->setBrush(background);
-    painter->setPen(QPen(border, width));
-
-    painter->drawRoundedRect(rect, radius, radius);
-
-    if (selected) {
-        painter->setBrush(Qt::NoBrush);
-
-        painter->setPen(QPen(textOnAccentColor(option), thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-
-        if (partiallyChecked) {
-            const auto y = rect.center().y();
-
-            painter->drawLine(QPointF(rect.left() + rect.width() * 0.25, y), QPointF(rect.right() - rect.width() * 0.25, y));
-        } else {
-            QPainterPath checkMark;
-
-            checkMark.moveTo(rect.left() + rect.width() * 0.22, rect.top() + rect.height() * 0.52);
-
-            checkMark.lineTo(rect.left() + rect.width() * 0.42, rect.top() + rect.height() * 0.72);
-
-            checkMark.lineTo(rect.left() + rect.width() * 0.78, rect.top() + rect.height() * 0.28);
-
-            painter->drawPath(checkMark);
-        }
+    if (!rect.isValid()) {
+        return;
     }
-
+    const auto radius = qMin(qreal(indicatorRadius()), rect.width() / 4.0);
+    const auto background = selected ? accentColor(option) : backgroundColor(option);
+    drawRoundedSurface(painter, rect, radius, background, selected ? background : strokeColor(option), width);
+    if (!selected) {
+        return;
+    }
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    painter->setBrush(Qt::NoBrush);
+    painter->setPen(QPen(textOnAccentColor(option), thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    if (partiallyChecked) {
+        const auto y = rect.center().y();
+        painter->drawLine(QPointF(rect.left() + rect.width() * 0.25, y), QPointF(rect.right() - rect.width() * 0.25, y));
+    } else {
+        QPainterPath path;
+        path.moveTo(rect.left() + rect.width() * 0.22, rect.top() + rect.height() * 0.52);
+        path.lineTo(rect.left() + rect.width() * 0.42, rect.top() + rect.height() * 0.72);
+        path.lineTo(rect.left() + rect.width() * 0.78, rect.top() + rect.height() * 0.28);
+        painter->drawPath(path);
+    }
     painter->restore();
 }
 
 void drawRadioButtonIndicator(const QStyleOption *option, QPainter *painter)
 {
-    painter->save();
-
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
     const auto width = thickStrokeWidth();
     const auto inset = width / 2.0 + 1.0;
-
     const auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
-
+    if (!rect.isValid()) {
+        return;
+    }
     const auto checked = isChecked(option);
-
-    const auto border = checked ? accentColor(option) : strokeColor(option);
-
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setBrush(backgroundColor(option));
-    painter->setPen(QPen(border, width));
-
+    painter->setPen(QPen(checked ? accentColor(option) : strokeColor(option), width));
     painter->drawEllipse(rect);
-
     if (checked) {
-        const auto dotRadius = qMin(rect.width(), rect.height()) * 0.28;
-
+        const auto radius = qMin(rect.width(), rect.height()) * 0.28;
         painter->setPen(Qt::NoPen);
         painter->setBrush(accentColor(option));
-
-        painter->drawEllipse(rect.center(), dotRadius, dotRadius);
+        painter->drawEllipse(rect.center(), radius, radius);
     }
-
     painter->restore();
 }
 
-int menuPadding()
-{
-    return odsMetric(QStringLiteral("spacingComponent2"), 4);
-}
-
-int menuItemHorizontalPadding()
-{
-    return odsMetric(QStringLiteral("spacingComponent4"), 12);
-}
-
-int menuItemVerticalPadding()
-{
-    return odsMetric(QStringLiteral("spacingComponent3"), 8);
-}
-
-int menuItemMinimumHeight()
-{
-    return odsMetric(QStringLiteral("sizingComponent13"), 40);
-}
-
-int menuIconSize()
-{
-    return odsMetric(QStringLiteral("sizingComponent7"), 16);
-}
-
-int menuItemSpacing()
-{
-    return odsMetric(QStringLiteral("spacingComponent3"), 8);
-}
-
-bool isSupportedMenuItem(const QStyleOptionMenuItem *option)
-{
-    return option
-        && (option->menuItemType == QStyleOptionMenuItem::Normal || option->menuItemType == QStyleOptionMenuItem::DefaultItem
-            || option->menuItemType == QStyleOptionMenuItem::SubMenu
-            || (option->menuItemType == QStyleOptionMenuItem::Separator && option->text.isEmpty() && option->icon.isNull()));
-}
-
-QColor menuBackgroundColor(const QStyleOption *option)
-{
-    return odsColor(QStringLiteral("coloursBasicBackground"), option->palette.color(QPalette::Window));
-}
-
+// Menu rendering.
 QColor menuBorderColor(const QStyleOption *option)
 {
     return odsColor(QStringLiteral("coloursBasicStrokeSubtle"), option->palette.color(QPalette::Mid));
@@ -668,131 +583,66 @@ QColor menuItemBackgroundColor(const QStyleOptionMenuItem *option)
     if (!isEnabled(option)) {
         return Qt::transparent;
     }
-
     if (isPressed(option)) {
         return odsColor(QStringLiteral("coloursInteractionStatesPressedAccentSubtlePressed"), option->palette.color(QPalette::Highlight));
     }
-
     if (option->state.testFlag(QStyle::State_Selected)) {
         return odsColor(QStringLiteral("coloursShadesAccentsAccentSubtle"), option->palette.color(QPalette::Highlight));
     }
-
     return Qt::transparent;
 }
 
 QColor menuItemTextColor(const QStyleOptionMenuItem *option)
 {
     if (!isEnabled(option)) {
-        return odsColor(QStringLiteral("coloursInteractionStatesDisabledTextDisabled"), option->palette.color(QPalette::Disabled, QPalette::Text));
+        return disabledTextColor(option);
     }
-
     if (isPressed(option) || option->state.testFlag(QStyle::State_Selected)) {
         return odsColor(QStringLiteral("coloursShadesAccentsTextOnAccentSubtle"), option->palette.color(QPalette::HighlightedText));
     }
-
     return odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Text));
 }
 
 void drawMenuPanel(const QStyleOption *option, QPainter *painter)
 {
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
     const auto width = normalStrokeWidth();
     const auto inset = width / 2.0;
-    const auto rect = QRectF(option->rect).adjusted(inset, inset, -inset, -inset);
-    const auto radius = qreal(controlRadius());
-
-    painter->setBrush(menuBackgroundColor(option));
-    painter->setPen(QPen(menuBorderColor(option), width));
-    painter->drawRoundedRect(rect, radius, radius);
-
-    painter->restore();
+    const auto background = odsColor(QStringLiteral("coloursBasicBackground"), option->palette.color(QPalette::Window));
+    drawRoundedSurface(painter, QRectF(option->rect).adjusted(inset, inset, -inset, -inset), controlRadius(), background, menuBorderColor(option), width);
 }
 
 void drawMenuSeparator(const QStyleOptionMenuItem *option, QPainter *painter)
 {
-    painter->save();
-
     const auto padding = menuItemHorizontalPadding();
-    const auto y = QRectF(option->rect).center().y();
-
-    painter->setPen(QPen(menuBorderColor(option), normalStrokeWidth()));
-    painter->drawLine(QPointF(option->rect.left() + padding, y), QPointF(option->rect.right() - padding, y));
-
-    painter->restore();
-}
-
-void drawMenuItemBackground(const QStyleOptionMenuItem *option, QPainter *painter)
-{
-    const auto color = menuItemBackgroundColor(option);
-
-    if (color.alpha() == 0) {
+    if (option->rect.width() <= 2 * padding) {
         return;
     }
-
+    const auto y = QRectF(option->rect).center().y();
     painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-    painter->setPen(Qt::NoPen);
-    painter->setBrush(color);
-
-    const auto rect = QRectF(option->rect);
-    const auto radius = qreal(indicatorRadius());
-
-    painter->drawRoundedRect(rect, radius, radius);
+    painter->setPen(QPen(menuBorderColor(option), normalStrokeWidth()));
+    painter->drawLine(QPointF(option->rect.left() + padding, y), QPointF(option->rect.right() - padding, y));
     painter->restore();
 }
 
 void drawMenuCheckMark(QPainter *painter, const QRect &rect, const QColor &color, bool exclusive)
 {
+    const auto area = QRectF(rect);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const auto area = QRectF(rect);
-    const auto center = area.center();
-
     if (exclusive) {
         const auto radius = qMin(area.width(), area.height()) * 0.22;
-
         painter->setPen(Qt::NoPen);
         painter->setBrush(color);
-        painter->drawEllipse(center, radius, radius);
+        painter->drawEllipse(area.center(), radius, radius);
     } else {
         QPainterPath path;
-
         path.moveTo(area.left() + area.width() * 0.18, area.top() + area.height() * 0.52);
         path.lineTo(area.left() + area.width() * 0.40, area.top() + area.height() * 0.74);
         path.lineTo(area.left() + area.width() * 0.82, area.top() + area.height() * 0.28);
-
         painter->setBrush(Qt::NoBrush);
         painter->setPen(QPen(color, thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         painter->drawPath(path);
     }
-
-    painter->restore();
-}
-
-void drawMenuSubMenuArrow(QPainter *painter, const QRect &rect, const QColor &color, bool rtl)
-{
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing, true);
-
-    const auto center = QRectF(rect).center();
-    const auto size = qMin(rect.width(), rect.height());
-    const auto halfWidth = size * 0.15;
-    const auto halfHeight = size * 0.28;
-    const auto direction = rtl ? -1.0 : 1.0;
-
-    QPainterPath path;
-
-    path.moveTo(center.x() - direction * halfWidth, center.y() - halfHeight);
-    path.lineTo(center.x() + direction * halfWidth, center.y());
-    path.lineTo(center.x() - direction * halfWidth, center.y() + halfHeight);
-
-    painter->setBrush(Qt::NoBrush);
-    painter->setPen(QPen(color, thickStrokeWidth(), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter->drawPath(path);
-
     painter->restore();
 }
 
@@ -816,6 +666,156 @@ int menuArrowColumnWidth()
     return menuIconSize() + menuItemSpacing();
 }
 
+QFont menuItemFont(const QStyleOptionMenuItem *option)
+{
+    auto font = option->font;
+    if (option->menuItemType == QStyleOptionMenuItem::DefaultItem) {
+        font.setBold(true);
+    }
+    return font;
+}
+
+void drawMenuItem(const QStyle *style, const QStyleOptionMenuItem *item, QPainter *painter, const QWidget *widget)
+{
+    if (item->menuItemType == QStyleOptionMenuItem::Separator) {
+        drawMenuSeparator(item, painter);
+        return;
+    }
+    const auto background = menuItemBackgroundColor(item);
+    if (background.alpha() > 0) {
+        drawRoundedSurface(painter, QRectF(item->rect), indicatorRadius(), background);
+    }
+    painter->save();
+    painter->setClipRect(item->rect, Qt::IntersectClip);
+    const auto foreground = menuItemTextColor(item);
+    const auto rect = item->rect;
+    const auto padding = menuItemHorizontalPadding();
+    const auto iconSize = menuIconSize();
+    const auto checkWidth = menuCheckColumnWidth(item);
+    const auto iconWidth = menuIconColumnWidth(item);
+    const auto shortcutWidth = menuShortcutColumnWidth(item);
+    const auto centerY = rect.top() + (rect.height() - iconSize) / 2;
+    auto x = rect.left() + padding;
+    const auto visual = [&](const QRect &area) {
+        return QStyle::visualRect(item->direction, rect, area);
+    };
+
+    if (checkWidth > 0) {
+        if (item->checked && item->checkType != QStyleOptionMenuItem::NotCheckable) {
+            drawMenuCheckMark(painter, visual(QRect(x, centerY, iconSize, iconSize)), foreground, item->checkType == QStyleOptionMenuItem::Exclusive);
+        }
+        x += checkWidth;
+    }
+    if (iconWidth > 0) {
+        if (!item->icon.isNull()) {
+            const auto mode = isEnabled(item) ? QIcon::Normal : QIcon::Disabled;
+            const auto state = item->checked ? QIcon::On : QIcon::Off;
+            item->icon.paint(painter, visual(QRect(x, centerY, iconSize, iconSize)), Qt::AlignCenter, mode, state);
+        }
+        x += iconWidth;
+    }
+
+    const auto shortcutIndex = item->text.indexOf(QLatin1Char('\t'));
+    const auto text = shortcutIndex >= 0 ? item->text.left(shortcutIndex) : item->text;
+    const auto shortcut = shortcutIndex >= 0 ? item->text.mid(shortcutIndex + 1) : QString();
+    const auto contentRight = rect.right() + 1 - padding - menuArrowColumnWidth();
+    const auto textWidth = qMax(0, contentRight - shortcutWidth - x);
+    const auto font = menuItemFont(item);
+    painter->setFont(font);
+    painter->setPen(foreground);
+    auto flags = int(QStyle::visualAlignment(item->direction, Qt::AlignLeft | Qt::AlignVCenter)) | Qt::TextSingleLine | Qt::TextShowMnemonic;
+    if (!style->styleHint(QStyle::SH_UnderlineShortcut, item, widget)) {
+        flags |= Qt::TextHideMnemonic;
+    }
+    const auto elided = QFontMetrics(font).elidedText(text, Qt::ElideRight, textWidth, Qt::TextShowMnemonic);
+    painter->drawText(visual(QRect(x, rect.top() + 1, textWidth, rect.height())), flags, elided);
+    if (!shortcut.isEmpty() && shortcutWidth > 0) {
+        painter->setFont(item->font);
+        const QRect shortcutRect(contentRight - shortcutWidth + menuItemSpacing(), rect.top() + 1, qMax(0, shortcutWidth - menuItemSpacing()), rect.height());
+        const auto alignment = QStyle::visualAlignment(item->direction, Qt::AlignRight | Qt::AlignVCenter);
+        painter->drawText(visual(shortcutRect), int(alignment) | Qt::TextSingleLine, shortcut);
+    }
+    if (item->menuItemType == QStyleOptionMenuItem::SubMenu) {
+        const QRect arrowRect(rect.right() + 1 - padding - iconSize, centerY, iconSize, iconSize);
+        drawChevron(painter, visual(arrowRect), foreground, item->direction == Qt::RightToLeft ? Qt::LeftArrow : Qt::RightArrow);
+    }
+    painter->restore();
+}
+
+// Scroll and progress rendering.
+QColor scrollBarHandleColor(const QStyleOptionSlider *option)
+{
+    if (!isEnabled(option)) {
+        return odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), option->palette.color(QPalette::Disabled, QPalette::Mid));
+    }
+    if (option->activeSubControls.testFlag(QStyle::SC_ScrollBarSlider)) {
+        if (isPressed(option)) {
+            return odsColor(QStringLiteral("coloursBasicText"), option->palette.color(QPalette::Text));
+        }
+        if (isHovered(option)) {
+            return odsColor(QStringLiteral("coloursBasicTextRecessive"), option->palette.color(QPalette::WindowText));
+        }
+    }
+    return odsColor(QStringLiteral("coloursBasicStrokeSubtle"), option->palette.color(QPalette::Mid));
+}
+
+QRectF centeredTrack(const QRect &area, bool horizontal, int thickness)
+{
+    const QRectF rect(area);
+    if (horizontal) {
+        const auto height = qMin(qreal(thickness), rect.height());
+        return QRectF(rect.left(), rect.center().y() - height / 2, rect.width(), height);
+    }
+    const auto width = qMin(qreal(thickness), rect.width());
+    return QRectF(rect.center().x() - width / 2, rect.top(), width, rect.height());
+}
+
+void drawScrollBarHandle(const QStyleOptionSlider *option, QPainter *painter, const QRect &sliderRect)
+{
+    if (!sliderRect.isValid() || option->minimum == option->maximum) {
+        return;
+    }
+    const auto rect = centeredTrack(sliderRect, option->orientation == Qt::Horizontal, scrollBarHandleWidth());
+    drawRoundedSurface(painter, rect, pillButtonRadius(rect), scrollBarHandleColor(option));
+}
+
+void drawProgressBar(const QStyleOptionProgressBar *option, QPainter *painter)
+{
+    const bool horizontal = option->state.testFlag(QStyle::State_Horizontal);
+    const auto rect = centeredTrack(option->rect, horizontal, progressBarHeight());
+    if (!rect.isValid()) {
+        return;
+    }
+    const auto range = qreal(option->maximum) - qreal(option->minimum);
+    const auto progress = qBound(0.0, (qreal(option->progress) - qreal(option->minimum)) / range, 1.0);
+    const auto background = odsColor(QStringLiteral("coloursInteractionStatesDisabledBackgroundDisabled"), option->palette.color(QPalette::Midlight));
+    const auto foreground = isEnabled(option)
+        ? odsColor(QStringLiteral("coloursBasicAccent"), option->palette.color(QPalette::Highlight))
+        : odsColor(QStringLiteral("coloursInteractionStatesDisabledAccentDisabled"), option->palette.color(QPalette::Disabled, QPalette::Highlight));
+    drawRoundedSurface(painter, rect, pillButtonRadius(rect), background);
+    if (progress <= 0) {
+        return;
+    }
+    auto fill = rect;
+    if (horizontal) {
+        fill.setWidth(rect.width() * progress);
+        if ((option->direction == Qt::RightToLeft) != option->invertedAppearance) {
+            fill.moveRight(rect.right());
+        }
+    } else {
+        fill.setHeight(rect.height() * progress);
+        if (!option->invertedAppearance) {
+            fill.moveBottom(rect.bottom());
+        }
+    }
+    painter->save();
+    QPainterPath clip;
+    clip.addRoundedRect(rect, pillButtonRadius(rect), pillButtonRadius(rect));
+    painter->setClipPath(clip, Qt::IntersectClip);
+    drawRoundedSurface(painter, fill, pillButtonRadius(fill), foreground);
+    painter->restore();
+}
+
 } // namespace
 
 NmcWidgetStyle::NmcWidgetStyle(QStyle *baseStyle)
@@ -829,25 +829,15 @@ void NmcWidgetStyle::install(const QString &preferredBaseStyle)
     if (dynamic_cast<NmcWidgetStyle *>(QApplication::style())) {
         return;
     }
-
     const auto baseStyleName = preferredBaseStyle.isEmpty() ? QApplication::style()->name() : preferredBaseStyle;
-
     auto *baseStyle = QStyleFactory::create(baseStyleName);
-
     if (!baseStyle) {
         qCWarning(lcNmcWidgetStyle) << "Unable to create widget base style:" << baseStyleName << "- using default native style";
     }
-
-    // Preserve the application palette across
-    // the widget style change.
     const auto basePalette = QApplication::palette();
-
     QApplication::setStyle(new NmcWidgetStyle(baseStyle));
-
     QApplication::setPalette(NmcDesignPalette::create(basePalette, Theme::instance()->darkMode()));
-
-    qCInfo(lcNmcWidgetStyle) << "Installed ODS widget style"
-                             << "base style:" << baseStyleName;
+    qCInfo(lcNmcWidgetStyle) << "Installed ODS widget style" << "base style:" << baseStyleName;
 }
 
 void NmcWidgetStyle::polish(QWidget *widget)
@@ -855,32 +845,24 @@ void NmcWidgetStyle::polish(QWidget *widget)
     if (!widget) {
         return;
     }
-
     QProxyStyle::polish(widget);
-
-    if (qobject_cast<QPushButton *>(widget) || qobject_cast<QCheckBox *>(widget) || qobject_cast<QRadioButton *>(widget)
-        || qobject_cast<QToolButton *>(widget)) {
+    if (!NmcDesignTokens::isValid()) {
+        return;
+    }
+    const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(widget);
+    const auto *comboBox = qobject_cast<const QComboBox *>(widget);
+    if (qobject_cast<QPushButton *>(widget) || qobject_cast<QCheckBox *>(widget) || qobject_cast<QRadioButton *>(widget) || qobject_cast<QToolButton *>(widget)
+        || isSupportedLineEdit(widget) || spinBox || comboBox || qobject_cast<QScrollBar *>(widget)) {
         widget->setAttribute(Qt::WA_Hover, true);
     }
-
-    if (isSupportedLineEdit(widget) || qobject_cast<QAbstractSpinBox *>(widget) || qobject_cast<QComboBox *>(widget)) {
-        widget->setAttribute(Qt::WA_Hover, true);
-    }
-
     if (auto *view = qobject_cast<QAbstractItemView *>(widget)) {
         if (view->viewport()) {
             view->viewport()->setAttribute(Qt::WA_Hover, true);
         }
     }
-
 #ifdef Q_OS_MACOS
-    if (NmcDesignTokens::isValid()) {
-        const auto *spinBox = qobject_cast<const QAbstractSpinBox *>(widget);
-        const auto *comboBox = qobject_cast<const QComboBox *>(widget);
-
-        if (isSupportedLineEdit(widget) || isEmbeddedFieldEditor(widget) || (spinBox && spinBox->hasFrame()) || (comboBox && comboBox->hasFrame())) {
-            widget->setAttribute(Qt::WA_MacShowFocusRect, false);
-        }
+    if (isSupportedLineEdit(widget) || isEmbeddedFieldEditor(widget) || (spinBox && spinBox->hasFrame()) || (comboBox && comboBox->hasFrame())) {
+        widget->setAttribute(Qt::WA_MacShowFocusRect, false);
     }
 #endif
 }
@@ -890,323 +872,141 @@ void NmcWidgetStyle::drawControl(ControlElement element, const QStyleOption *opt
     if (!option || !painter) {
         return;
     }
-
     if (!NmcDesignTokens::isValid()) {
         QProxyStyle::drawControl(element, option, painter, widget);
-
         return;
     }
-
-    // ODS menu items.
-    if (element == CE_MenuItem && qobject_cast<const QMenu *>(widget)) {
-        const auto *menuItem = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
-
-        if (isSupportedMenuItem(menuItem)) {
-            if (menuItem->menuItemType == QStyleOptionMenuItem::Separator) {
-                drawMenuSeparator(menuItem, painter);
+    if (element == CE_ProgressBar) {
+        const auto *progressBar = qstyleoption_cast<const QStyleOptionProgressBar *>(option);
+        if (isSupportedProgressBar(progressBar)) {
+            drawProgressBar(progressBar, painter);
+            return;
+        }
+    }
+    if (qobject_cast<const QMenu *>(widget)) {
+        if (element == CE_MenuItem) {
+            const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+            if (isSupportedMenuItem(item)) {
+                drawMenuItem(this, item, painter, widget);
                 return;
             }
-
-            drawMenuItemBackground(menuItem, painter);
-
-            painter->save();
-            painter->setClipRect(menuItem->rect, Qt::IntersectClip);
-
-            const auto foreground = menuItemTextColor(menuItem);
-            const auto padding = menuItemHorizontalPadding();
-            const auto iconSize = menuIconSize();
-            const auto checkWidth = menuCheckColumnWidth(menuItem);
-            const auto iconWidth = menuIconColumnWidth(menuItem);
-            const auto shortcutWidth = menuShortcutColumnWidth(menuItem);
-            const auto arrowWidth = menuArrowColumnWidth();
-            const auto rtl = menuItem->direction == Qt::RightToLeft;
-            const auto rect = menuItem->rect;
-            const auto centerY = rect.top() + (rect.height() - iconSize) / 2;
-
-            auto x = rect.left() + padding;
-
-            const auto visual = [&](const QRect &area) {
-                return visualRect(menuItem->direction, rect, area);
-            };
-
-            // Checkmark column.
-            if (checkWidth > 0) {
-                if (menuItem->checked && menuItem->checkType != QStyleOptionMenuItem::NotCheckable) {
-                    const QRect checkRect(x, centerY, iconSize, iconSize);
-                    drawMenuCheckMark(painter, visual(checkRect), foreground, menuItem->checkType == QStyleOptionMenuItem::Exclusive);
-                }
-
-                x += checkWidth;
-            }
-
-            // Icon column.
-            if (iconWidth > 0) {
-                if (!menuItem->icon.isNull()) {
-                    const QRect iconRect(x, centerY, iconSize, iconSize);
-                    const auto mode = isEnabled(menuItem) ? QIcon::Normal : QIcon::Disabled;
-                    const auto state = menuItem->checked ? QIcon::On : QIcon::Off;
-
-                    menuItem->icon.paint(painter, visual(iconRect), Qt::AlignCenter, mode, state);
-                }
-
-                x += iconWidth;
-            }
-
-            // Action text and shortcut.
-            const auto shortcutIndex = menuItem->text.indexOf(QLatin1Char('\t'));
-            const auto text = shortcutIndex >= 0 ? menuItem->text.left(shortcutIndex) : menuItem->text;
-            const auto shortcut = shortcutIndex >= 0 ? menuItem->text.mid(shortcutIndex + 1) : QString();
-
-            const auto contentRight = rect.right() + 1 - padding - arrowWidth;
-            const auto textWidth = qMax(0, contentRight - shortcutWidth - x);
-
-            const QRect textRect(x, rect.top() + 1, textWidth, rect.height());
-
-            auto font = menuItem->font;
-
-            if (menuItem->menuItemType == QStyleOptionMenuItem::DefaultItem) {
-                font.setBold(true);
-            }
-
-            painter->setFont(font);
-            painter->setPen(foreground);
-
-            auto textFlags = int(visualAlignment(menuItem->direction, Qt::AlignLeft | Qt::AlignVCenter)) | Qt::TextSingleLine | Qt::TextShowMnemonic;
-
-            if (!styleHint(SH_UnderlineShortcut, menuItem, widget)) {
-                textFlags |= Qt::TextHideMnemonic;
-            }
-
-            const QFontMetrics fontMetrics(font);
-            const auto elidedText = fontMetrics.elidedText(text, Qt::ElideRight, textWidth, Qt::TextShowMnemonic);
-
-            painter->drawText(visual(textRect), textFlags, elidedText);
-
-            // Shortcut column.
-            if (!shortcut.isEmpty() && shortcutWidth > 0) {
-                const QRect shortcutRect(contentRight - shortcutWidth, rect.top() + 1, shortcutWidth, rect.height());
-
-                painter->setFont(menuItem->font);
-                painter->drawText(visual(shortcutRect), visualAlignment(menuItem->direction, Qt::AlignRight | Qt::AlignVCenter) | Qt::TextSingleLine, shortcut);
-            }
-
-            // Submenu indicator.
-            if (menuItem->menuItemType == QStyleOptionMenuItem::SubMenu) {
-                const QRect arrowRect(rect.right() + 1 - padding - iconSize, centerY, iconSize, iconSize);
-
-                drawMenuSubMenuArrow(painter, visual(arrowRect), foreground, rtl);
-            }
-
-            painter->restore();
+        } else if (element == CE_MenuEmptyArea) {
             return;
         }
     }
-
-    // The menu panel already paints the background.
-    if (element == CE_MenuEmptyArea && qobject_cast<const QMenu *>(widget)) {
-        return;
-    }
-
-    // Item view selection.
     if (element == CE_ItemViewItem) {
-        const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-
-        if (item) {
+        if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option)) {
             auto itemOption = *item;
-
             itemOption.palette = itemViewPalette(item->palette);
-
             QProxyStyle::drawControl(element, &itemOption, painter, widget);
-
             return;
         }
     }
-
-    // ODS combo box labels.
     if (element == CE_ComboBoxLabel) {
         const auto *comboBox = qstyleoption_cast<const QStyleOptionComboBox *>(option);
-
-        if (comboBox && isSupportedComboBox(comboBox)) {
-            // Editable combo boxes render their text through QLineEdit.
-            if (comboBox->editable) {
-                QProxyStyle::drawControl(element, option, painter, widget);
+        if (isSupportedComboBox(comboBox) && !comboBox->editable) {
+            auto textRect = subControlRect(CC_ComboBox, comboBox, SC_ComboBoxEditField, widget);
+            if (!textRect.isValid()) {
                 return;
             }
-
-            auto textRect = subControlRect(CC_ComboBox, comboBox, SC_ComboBoxEditField, widget);
-
             painter->save();
             painter->setClipRect(textRect, Qt::IntersectClip);
-
             if (!comboBox->currentIcon.isNull()) {
                 const auto iconSize = comboBox->iconSize.boundedTo(textRect.size());
-                const auto spacing = odsMetric(QStringLiteral("spacingComponent3"), 8);
+                const auto spacing = fieldVerticalPadding();
                 const bool rtl = comboBox->direction == Qt::RightToLeft;
-
-                const QRect iconRect(rtl ? textRect.right() - iconSize.width() + 1 : textRect.left(),
-                                     textRect.center().y() - iconSize.height() / 2,
-                                     iconSize.width(),
-                                     iconSize.height());
-
-                comboBox->currentIcon.paint(painter, iconRect, Qt::AlignCenter, isEnabled(comboBox) ? QIcon::Normal : QIcon::Disabled);
-
+                const QRect logicalIconRect(textRect.left(), textRect.top() + (textRect.height() - iconSize.height()) / 2, iconSize.width(), iconSize.height());
+                comboBox->currentIcon.paint(painter,
+                                            visualRect(comboBox->direction, textRect, logicalIconRect),
+                                            Qt::AlignCenter,
+                                            isEnabled(comboBox) ? QIcon::Normal : QIcon::Disabled);
                 if (rtl) {
                     textRect.adjust(0, 0, -(iconSize.width() + spacing), 0);
                 } else {
                     textRect.adjust(iconSize.width() + spacing, 0, 0, 0);
                 }
             }
-
             const auto alignment = visualAlignment(comboBox->direction, Qt::AlignLeft | Qt::AlignVCenter);
             const auto text = comboBox->fontMetrics.elidedText(comboBox->currentText, Qt::ElideRight, qMax(0, textRect.width()));
-
             drawItemText(painter, textRect, alignment, comboBox->palette, isEnabled(comboBox), text, QPalette::ButtonText);
-
             painter->restore();
-
             return;
         }
     }
-
-    // ODS pill buttons.
     if (element == CE_PushButton) {
         const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
-
         if (isSupportedPushButton(button)) {
             const auto variant = buttonVariant(button, widget);
-
             drawPushButtonBackground(button, painter, variant);
-
             auto labelOption = *button;
-
             labelOption.rect = subElementRect(SE_PushButtonContents, button, widget);
-
             if (!button->text.isEmpty()) {
                 labelOption.rect.translate(0, 1);
             }
-
-            const auto group = !isEnabled(button) ? QPalette::Disabled : button->palette.currentColorGroup();
-
-            auto textColor = button->palette.color(group, QPalette::ButtonText);
-
-            if (!isEnabled(button)) {
-                if (variant == ButtonVariant::Primary) {
-                    textColor = textOnAccentColor(button);
-                } else {
-                    textColor = odsColor(QStringLiteral("coloursInteractionStatesDisabledTextDisabled"), textColor);
-                }
-
-            } else {
-                switch (variant) {
-                case ButtonVariant::Primary:
-                    textColor = textOnAccentColor(button);
-                    break;
-
-                case ButtonVariant::Destructive:
-                    textColor = Qt::white;
-                    break;
-
-                case ButtonVariant::Tertiary:
-                    if (isPressed(button)) {
-                        textColor = odsColor(QStringLiteral("coloursInteractionStatesPressedTextPressed"), textColor);
-
-                    } else if (isHovered(button)) {
-                        textColor = odsColor(QStringLiteral("coloursInteractionStatesHoverTextHover"), textColor);
-
-                    } else {
-                        textColor = odsColor(QStringLiteral("coloursBasicText"), textColor);
-                    }
-                    break;
-
-                case ButtonVariant::Secondary:
-                    textColor = odsColor(QStringLiteral("coloursBasicText"), textColor);
-                    break;
-                }
-            }
-
-            labelOption.palette.setColor(QPalette::ButtonText, textColor);
-
-            labelOption.palette.setColor(QPalette::WindowText, textColor);
-
+            const auto color = buttonTextColor(button, variant);
+            labelOption.palette.setColor(QPalette::ButtonText, color);
+            labelOption.palette.setColor(QPalette::WindowText, color);
             QProxyStyle::drawControl(CE_PushButtonLabel, &labelOption, painter, widget);
-
             return;
         }
     }
-
     QProxyStyle::drawControl(element, option, painter, widget);
 }
 
 void NmcWidgetStyle::drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const
 {
-    if (!option || !painter || !NmcDesignTokens::isValid()) {
-        QProxyStyle::drawPrimitive(element, option, painter, widget);
-
+    if (!option || !painter) {
         return;
     }
-
+    if (!NmcDesignTokens::isValid()) {
+        QProxyStyle::drawPrimitive(element, option, painter, widget);
+        return;
+    }
     switch (element) {
     case PE_PanelItemViewItem:
-    case PE_PanelItemViewRow: {
-        const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
-
-        if (item) {
+    case PE_PanelItemViewRow:
+        if (const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option)) {
             auto itemOption = *item;
-
             itemOption.palette = itemViewPalette(item->palette);
-
             QProxyStyle::drawPrimitive(element, &itemOption, painter, widget);
-
             return;
         }
-
         break;
-    }
-
     case PE_PanelLineEdit:
         if (isEmbeddedFieldEditor(widget)) {
             return;
         }
-
         if (isSupportedLineEdit(widget)) {
             drawInputField(option, painter);
             return;
         }
         break;
-
     case PE_FrameLineEdit:
         if (isEmbeddedFieldEditor(widget)) {
             return;
         }
         break;
-
     case PE_IndicatorCheckBox:
     case PE_IndicatorItemViewItemCheck:
         drawCheckBoxIndicator(option, painter);
         return;
-
     case PE_IndicatorRadioButton:
         drawRadioButtonIndicator(option, painter);
         return;
-
     case PE_PanelMenu:
         if (qobject_cast<const QMenu *>(widget)) {
             drawMenuPanel(option, painter);
             return;
         }
         break;
-
     case PE_FrameMenu:
         if (qobject_cast<const QMenu *>(widget)) {
-            // The frame is already painted by drawMenuPanel().
             return;
         }
         break;
-
     default:
         break;
     }
-
     QProxyStyle::drawPrimitive(element, option, painter, widget);
 }
 
@@ -1215,132 +1015,75 @@ void NmcWidgetStyle::drawComplexControl(ComplexControl control, const QStyleOpti
     if (!option || !painter) {
         return;
     }
-
     if (!NmcDesignTokens::isValid()) {
         QProxyStyle::drawComplexControl(control, option, painter, widget);
-
         return;
     }
-
-    // ODS spin boxes.
+    if (control == CC_ScrollBar && qobject_cast<const QScrollBar *>(widget)) {
+        if (const auto *scrollBar = qstyleoption_cast<const QStyleOptionSlider *>(option)) {
+            const auto sliderRect = subControlRect(control, scrollBar, SC_ScrollBarSlider, widget);
+            auto backgroundOption = *scrollBar;
+            backgroundOption.subControls.setFlag(SC_ScrollBarSlider, false);
+            QProxyStyle::drawComplexControl(control, &backgroundOption, painter, widget);
+            if (scrollBar->subControls.testFlag(SC_ScrollBarSlider)) {
+                drawScrollBarHandle(scrollBar, painter, sliderRect);
+            }
+            return;
+        }
+    }
     if (control == CC_SpinBox && isSupportedSpinBox(option)) {
         const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
-
         drawInputField(spinBox, painter);
-
         if (spinBox->buttonSymbols != QAbstractSpinBox::NoButtons) {
-            const auto upRect = subControlRect(CC_SpinBox, spinBox, SC_SpinBoxUp, widget);
-            const auto downRect = subControlRect(CC_SpinBox, spinBox, SC_SpinBoxDown, widget);
-
-            const bool upEnabled = isEnabled(spinBox) && spinBox->stepEnabled.testFlag(QAbstractSpinBox::StepUpEnabled);
-            const bool downEnabled = isEnabled(spinBox) && spinBox->stepEnabled.testFlag(QAbstractSpinBox::StepDownEnabled);
-
-            const auto drawStep = [&](SubControl subControl, const QRect &rect, bool enabled, Qt::ArrowType arrow) {
+            const auto drawStep = [&](SubControl subControl, bool enabled, Qt::ArrowType arrow) {
                 if (!spinBox->subControls.testFlag(subControl)) {
                     return;
                 }
-
+                const auto rect = subControlRect(control, spinBox, subControl, widget);
+                if (!rect.isValid()) {
+                    return;
+                }
                 drawFieldSubControlBackground(painter, rect, spinBox, subControl, enabled);
-
                 if (spinBox->buttonSymbols == QAbstractSpinBox::PlusMinus) {
                     auto indicatorOption = *spinBox;
                     indicatorOption.rect = rect;
                     indicatorOption.state.setFlag(State_Enabled, enabled);
-
                     QProxyStyle::drawPrimitive(arrow == Qt::UpArrow ? PE_IndicatorSpinPlus : PE_IndicatorSpinMinus, &indicatorOption, painter, widget);
                 } else {
                     drawFieldArrow(painter, rect, spinBox, arrow, enabled);
                 }
             };
-
-            drawStep(SC_SpinBoxUp, upRect, upEnabled, Qt::UpArrow);
-            drawStep(SC_SpinBoxDown, downRect, downEnabled, Qt::DownArrow);
+            drawStep(SC_SpinBoxUp, isEnabled(spinBox) && spinBox->stepEnabled.testFlag(QAbstractSpinBox::StepUpEnabled), Qt::UpArrow);
+            drawStep(SC_SpinBoxDown, isEnabled(spinBox) && spinBox->stepEnabled.testFlag(QAbstractSpinBox::StepDownEnabled), Qt::DownArrow);
         }
-
         return;
     }
-
-    // ODS combo boxes.
     if (control == CC_ComboBox && isSupportedComboBox(option)) {
         const auto *comboBox = qstyleoption_cast<const QStyleOptionComboBox *>(option);
-
         drawInputField(comboBox, painter);
-
         if (comboBox->subControls.testFlag(SC_ComboBoxArrow)) {
-            const auto arrowRect = subControlRect(CC_ComboBox, comboBox, SC_ComboBoxArrow, widget);
-
-            drawFieldSubControlBackground(painter, arrowRect, comboBox, SC_ComboBoxArrow, isEnabled(comboBox));
-            drawFieldArrow(painter, arrowRect, comboBox, Qt::DownArrow, isEnabled(comboBox));
+            const auto rect = subControlRect(control, comboBox, SC_ComboBoxArrow, widget);
+            drawFieldSubControlBackground(painter, rect, comboBox, SC_ComboBoxArrow, isEnabled(comboBox));
+            drawFieldArrow(painter, rect, comboBox, Qt::DownArrow, isEnabled(comboBox));
         }
-
         return;
     }
-
     if (control == CC_ToolButton) {
         const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option);
-
-        if (button && !button->features.testFlag(QStyleOptionToolButton::MenuButtonPopup) && !button->features.testFlag(QStyleOptionToolButton::HasMenu)
-            && button->arrowType == Qt::NoArrow && !button->icon.isNull() && button->text.isEmpty()) {
-            painter->save();
-
-            painter->setRenderHint(QPainter::Antialiasing, true);
-
-            const auto width = normalStrokeWidth();
-            const auto inset = width / 2.0;
-
-            auto rect = QRectF(button->rect).adjusted(inset, inset, -inset, -inset);
-
-            if (isFocused(button)) {
-                rect.adjust(3, 3, -3, -3);
-            }
-
-            const auto radius = pillButtonRadius(rect);
-
+        if (isSupportedToolButton(button)) {
             QColor background = Qt::transparent;
-
-            auto border = odsColor(QStringLiteral("coloursBasicStroke"), button->palette.color(QPalette::WindowText));
-
-            if (!isEnabled(button)) {
-                border = odsColor(QStringLiteral("coloursInteractionStatesDisabledStrokeDisabled"), button->palette.color(QPalette::Disabled, QPalette::Mid));
-
-            } else if (isPressed(button) || isChecked(button)) {
-                background = odsColor(QStringLiteral("coloursInteractionStatesPressedBackgroundPressed"), button->palette.color(QPalette::Button));
-
-                border = odsColor(QStringLiteral("coloursInteractionStatesPressedStrokePressed"), border);
-
-            } else if (isHovered(button)) {
-                background = odsColor(QStringLiteral("coloursInteractionStatesHoverBackgroundHover"), button->palette.color(QPalette::Button));
-
-                border = odsColor(QStringLiteral("coloursInteractionStatesHoverStrokeHover"), border);
-            }
-
-            painter->setBrush(background);
-            painter->setPen(QPen(border, width));
-
-            painter->drawRoundedRect(rect, radius, radius);
-
-            if (isFocused(button)) {
-                const auto focusRect = QRectF(button->rect);
-
-                drawFocusOutline(painter, focusRect, pillButtonRadius(focusRect), button);
-            }
-
-            painter->restore();
-
+            QColor border = Qt::transparent;
+            secondaryButtonColors(button, background, border, isChecked(button));
+            drawPillSurface(button, painter, background, border);
             auto labelOption = *button;
-
-            labelOption.rect = subControlRect(CC_ToolButton, button, SC_ToolButton, widget);
-
+            labelOption.rect = subControlRect(control, button, SC_ToolButton, widget);
             if (!labelOption.rect.isValid()) {
                 labelOption.rect = button->rect;
             }
-
             QProxyStyle::drawControl(CE_ToolButtonLabel, &labelOption, painter, widget);
-
             return;
         }
     }
-
     QProxyStyle::drawComplexControl(control, option, painter, widget);
 }
 
@@ -1349,35 +1092,38 @@ int NmcWidgetStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
     if (!NmcDesignTokens::isValid()) {
         return QProxyStyle::pixelMetric(metric, option, widget);
     }
-
     if (qobject_cast<const QMenu *>(widget)) {
         switch (metric) {
         case PM_MenuHMargin:
         case PM_MenuVMargin:
             return menuPadding();
-
         case PM_MenuPanelWidth:
             return normalStrokeWidth();
-
         case PM_SmallIconSize:
             return menuIconSize();
-
         default:
             break;
         }
     }
-
+    if (qobject_cast<const QScrollBar *>(widget)) {
+        switch (metric) {
+        case PM_ScrollBarExtent:
+            return scrollBarExtent();
+        case PM_ScrollBarSliderMin:
+            return scrollBarMinimumLength();
+        default:
+            break;
+        }
+    }
     switch (metric) {
     case PM_IndicatorWidth:
     case PM_IndicatorHeight:
     case PM_ExclusiveIndicatorWidth:
     case PM_ExclusiveIndicatorHeight:
         return odsMetric(QStringLiteral("sizingComponent8"), 20);
-
     case PM_CheckBoxLabelSpacing:
     case PM_RadioButtonLabelSpacing:
-        return odsMetric(QStringLiteral("spacingComponent3"), 8);
-
+        return fieldVerticalPadding();
     default:
         return QProxyStyle::pixelMetric(metric, option, widget);
     }
@@ -1386,22 +1132,17 @@ int NmcWidgetStyle::pixelMetric(PixelMetric metric, const QStyleOption *option, 
 QRect NmcWidgetStyle::subElementRect(SubElement element, const QStyleOption *option, const QWidget *widget) const
 {
     const auto rect = QProxyStyle::subElementRect(element, option, widget);
-
     if (!option || !NmcDesignTokens::isValid()) {
         return rect;
     }
-
     if (element == SE_LineEditContents && isSupportedLineEdit(widget)) {
         const auto horizontal = fieldHorizontalPadding();
         const auto vertical = fieldVerticalPadding();
-
         const auto contents = option->rect.adjusted(horizontal, vertical, -horizontal, -vertical);
-
         if (contents.isValid() && contents.height() >= option->fontMetrics.height()) {
             return contents;
         }
     }
-
     return rect;
 }
 
@@ -1410,73 +1151,54 @@ QRect NmcWidgetStyle::subControlRect(ComplexControl control, const QStyleOptionC
     if (!option || !NmcDesignTokens::isValid()) {
         return QProxyStyle::subControlRect(control, option, subControl, widget);
     }
-
     const auto rect = option->rect;
-    const auto horizontal = fieldHorizontalPadding();
-    const auto arrowWidth = qMin(fieldArrowAreaWidth(), rect.width() / 2);
+    const auto horizontal = qMin(fieldHorizontalPadding(), qMax(0, rect.width() / 4));
+    const auto arrowWidth = qMin(fieldArrowAreaWidth(), qMax(0, rect.width() / 2));
     const auto inset = thickStrokeWidth();
-
+    const QRect buttonsRect(rect.right() - arrowWidth + 1, rect.top() + inset, qMax(0, arrowWidth - inset), qMax(0, rect.height() - 2 * inset));
     QRect result;
-
     if (control == CC_SpinBox && isSupportedSpinBox(option)) {
         const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
         const bool hasButtons = spinBox->buttonSymbols != QAbstractSpinBox::NoButtons;
-        const auto arrowArea = hasButtons ? arrowWidth : 0;
-
-        const auto buttonsRect = QRect(rect.right() - arrowWidth + 1, rect.top() + inset, arrowWidth - inset, qMax(0, rect.height() - 2 * inset));
         const auto upperHeight = buttonsRect.height() / 2;
-
         switch (subControl) {
         case SC_SpinBoxFrame:
             return rect;
-
         case SC_SpinBoxEditField:
-            result = rect.adjusted(horizontal, inset, -(arrowArea + (hasButtons ? 0 : horizontal)), -inset);
+            result = rect.adjusted(horizontal, inset, -(hasButtons ? arrowWidth : horizontal), -inset);
             break;
-
         case SC_SpinBoxUp:
             if (!hasButtons) {
                 return {};
             }
-
             result = QRect(buttonsRect.left(), buttonsRect.top(), buttonsRect.width(), upperHeight);
             break;
-
         case SC_SpinBoxDown:
             if (!hasButtons) {
                 return {};
             }
-
             result = QRect(buttonsRect.left(), buttonsRect.top() + upperHeight, buttonsRect.width(), buttonsRect.height() - upperHeight);
             break;
-
         default:
             return QProxyStyle::subControlRect(control, option, subControl, widget);
         }
-
         return visualRect(option->direction, rect, result);
     }
-
     if (control == CC_ComboBox && isSupportedComboBox(option)) {
         switch (subControl) {
         case SC_ComboBoxFrame:
             return rect;
-
         case SC_ComboBoxArrow:
-            result = QRect(rect.right() - arrowWidth + 1, rect.top() + inset, arrowWidth - inset, qMax(0, rect.height() - 2 * inset));
+            result = buttonsRect;
             break;
-
         case SC_ComboBoxEditField:
             result = rect.adjusted(horizontal, inset, -arrowWidth, -inset);
             break;
-
         default:
             return QProxyStyle::subControlRect(control, option, subControl, widget);
         }
-
         return visualRect(option->direction, rect, result);
     }
-
     return QProxyStyle::subControlRect(control, option, subControl, widget);
 }
 
@@ -1486,139 +1208,102 @@ NmcWidgetStyle::hitTestComplexControl(ComplexControl control, const QStyleOption
     if (!option || !NmcDesignTokens::isValid()) {
         return QProxyStyle::hitTestComplexControl(control, option, position, widget);
     }
-
+    const auto contains = [&](SubControl subControl) {
+        return option->subControls.testFlag(subControl) && subControlRect(control, option, subControl, widget).contains(position);
+    };
     if (control == CC_SpinBox && isSupportedSpinBox(option)) {
         for (const auto subControl : {SC_SpinBoxUp, SC_SpinBoxDown, SC_SpinBoxEditField, SC_SpinBoxFrame}) {
-            if (option->subControls.testFlag(subControl) && subControlRect(control, option, subControl, widget).contains(position)) {
+            if (contains(subControl)) {
                 return subControl;
             }
         }
-
         return SC_None;
     }
-
     if (control == CC_ComboBox && isSupportedComboBox(option)) {
         for (const auto subControl : {SC_ComboBoxArrow, SC_ComboBoxEditField, SC_ComboBoxFrame}) {
-            if (option->subControls.testFlag(subControl) && subControlRect(control, option, subControl, widget).contains(position)) {
+            if (contains(subControl)) {
                 return subControl;
             }
         }
-
         return SC_None;
     }
-
     return QProxyStyle::hitTestComplexControl(control, option, position, widget);
 }
 
 QSize NmcWidgetStyle::sizeFromContents(ContentsType type, const QStyleOption *option, const QSize &contentsSize, const QWidget *widget) const
 {
     auto size = QProxyStyle::sizeFromContents(type, option, contentsSize, widget);
-
     if (!NmcDesignTokens::isValid()) {
         return size;
     }
-
-    if (type == CT_MenuItem && qobject_cast<const QMenu *>(widget)) {
-        const auto *menuItem = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
-
-        if (isSupportedMenuItem(menuItem)) {
-            if (menuItem->menuItemType == QStyleOptionMenuItem::Separator) {
-                return QSize(1, normalStrokeWidth() + 2 * menuPadding());
+    if (type == CT_ProgressBar) {
+        const auto *progressBar = qstyleoption_cast<const QStyleOptionProgressBar *>(option);
+        if (isSupportedProgressBar(progressBar)) {
+            if (progressBar->state.testFlag(State_Horizontal)) {
+                size.setHeight(progressBarHeight());
+            } else {
+                size.setWidth(progressBarHeight());
             }
-
-            const auto shortcutIndex = menuItem->text.indexOf(QLatin1Char('\t'));
-            const auto text = shortcutIndex >= 0 ? menuItem->text.left(shortcutIndex) : menuItem->text;
-
-            auto font = menuItem->font;
-
-            if (menuItem->menuItemType == QStyleOptionMenuItem::DefaultItem) {
-                font.setBold(true);
-            }
-
-            const QFontMetrics metrics(font);
-            const auto textWidth = metrics.size(Qt::TextSingleLine | Qt::TextShowMnemonic, text).width();
-            const auto contentHeight = qMax(metrics.height(), menuIconSize());
-
-            const auto width =
-                textWidth + 2 * menuItemHorizontalPadding() + menuCheckColumnWidth(menuItem) + menuIconColumnWidth(menuItem) + menuArrowColumnWidth();
-
-            const auto height = qMax(menuItemMinimumHeight(), contentHeight + 2 * menuItemVerticalPadding());
-
-            return QSize(qMax(size.width(), width), height);
-        }
-    }
-
-    if (type == CT_LineEdit && isSupportedLineEdit(widget)) {
-        const auto contentHeight = option ? qMax(contentsSize.height(), option->fontMetrics.height()) : contentsSize.height();
-
-        size.setHeight(qMax(size.height(), qMax(fieldMinimumHeight(), contentHeight + 2 * fieldVerticalPadding())));
-
-        size.setWidth(qMax(size.width(), contentsSize.width() + 2 * fieldHorizontalPadding()));
-
-        return size;
-    }
-
-    if (type == CT_SpinBox || type == CT_ComboBox) {
-        const auto *complexOption = qstyleoption_cast<const QStyleOptionComplex *>(option);
-        const bool supported = type == CT_SpinBox ? isSupportedSpinBox(complexOption) : isSupportedComboBox(complexOption);
-
-        if (supported) {
-            const auto contentHeight = qMax(contentsSize.height(), fieldContentHeight(option));
-
-            size.setHeight(qMax(size.height(), qMax(fieldMinimumHeight(), contentHeight + 2 * fieldVerticalPadding())));
-
-            auto arrowWidth = fieldArrowAreaWidth();
-
-            if (type == CT_SpinBox) {
-                const auto *spinBox = qstyleoption_cast<const QStyleOptionSpinBox *>(option);
-
-                if (spinBox && spinBox->buttonSymbols == QAbstractSpinBox::NoButtons) {
-                    arrowWidth = 0;
-                }
-            }
-
-            size.setWidth(qMax(size.width(), contentsSize.width() + 2 * fieldHorizontalPadding() + arrowWidth));
-
             return size;
         }
     }
-
-    const auto minimumButtonHeight = odsMetric(QStringLiteral("sizingComponent13"), 40);
-
-    const auto horizontalPadding = odsMetric(QStringLiteral("spacingComponent6"), 20);
-
-    const auto verticalPadding = odsMetric(QStringLiteral("spacingComponent3"), 8);
-
-    if (type == CT_ToolButton) {
-        const auto *button = qstyleoption_cast<const QStyleOptionToolButton *>(option);
-
-        if (button && !button->features.testFlag(QStyleOptionToolButton::MenuButtonPopup) && !button->features.testFlag(QStyleOptionToolButton::HasMenu)
-            && button->arrowType == Qt::NoArrow && button->text.isEmpty() && !button->icon.isNull()) {
-            const auto side = qMax(minimumButtonHeight, qMax(size.width(), size.height()));
-
-            return QSize(side, side);
+    if (type == CT_MenuItem && qobject_cast<const QMenu *>(widget)) {
+        const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+        if (isSupportedMenuItem(item)) {
+            if (item->menuItemType == QStyleOptionMenuItem::Separator) {
+                return QSize(1, normalStrokeWidth() + 2 * menuPadding());
+            }
+            const auto shortcutIndex = item->text.indexOf(QLatin1Char('\t'));
+            const auto text = shortcutIndex >= 0 ? item->text.left(shortcutIndex) : item->text;
+            const QFontMetrics metrics(menuItemFont(item));
+            const auto textWidth = metrics.size(Qt::TextSingleLine | Qt::TextShowMnemonic, text).width();
+            const auto width = textWidth + 2 * menuItemHorizontalPadding() + menuCheckColumnWidth(item) + menuIconColumnWidth(item) + menuArrowColumnWidth();
+            const auto height = qMax(menuItemMinimumHeight(), qMax(metrics.height(), menuIconSize()) + 2 * menuItemVerticalPadding());
+            // QMenu adds the shared shortcut width after measuring its actions.
+            const auto *menu = qobject_cast<const QMenu *>(widget);
+            bool hasShortcuts = item->reservedShortcutWidth > 0 || shortcutIndex >= 0;
+            if (!hasShortcuts) {
+                for (const auto *action : menu->actions()) {
+                    if (action->isVisible() && (action->text().contains(QLatin1Char('\t')) || !action->shortcut().isEmpty())) {
+                        hasShortcuts = true;
+                        break;
+                    }
+                }
+            }
+            const auto shortcutGap = hasShortcuts ? 2 * menuItemSpacing() : 0;
+            return QSize(qMax(size.width(), width + shortcutGap), height);
         }
     }
-
+    const auto *complexOption = qstyleoption_cast<const QStyleOptionComplex *>(option);
+    const bool lineEdit = type == CT_LineEdit && isSupportedLineEdit(widget);
+    const bool spinBox = type == CT_SpinBox && isSupportedSpinBox(complexOption);
+    const bool comboBox = type == CT_ComboBox && isSupportedComboBox(complexOption);
+    if (lineEdit || spinBox || comboBox) {
+        const auto contentHeight = qMax(contentsSize.height(), option ? option->fontMetrics.height() : 0);
+        auto arrowWidth = lineEdit ? 0 : fieldArrowAreaWidth();
+        if (spinBox && qstyleoption_cast<const QStyleOptionSpinBox *>(option)->buttonSymbols == QAbstractSpinBox::NoButtons) {
+            arrowWidth = 0;
+        }
+        size.setHeight(qMax(size.height(), qMax(fieldMinimumHeight(), contentHeight + 2 * fieldVerticalPadding())));
+        size.setWidth(qMax(size.width(), contentsSize.width() + 2 * fieldHorizontalPadding() + arrowWidth));
+        return size;
+    }
+    if (type == CT_ToolButton && isSupportedToolButton(qstyleoption_cast<const QStyleOptionToolButton *>(option))) {
+        const auto side = qMax(fieldMinimumHeight(), qMax(size.width(), size.height()));
+        return QSize(side, side);
+    }
     if (type == CT_PushButton) {
         const auto *button = qstyleoption_cast<const QStyleOptionButton *>(option);
-
         if (isSupportedPushButton(button)) {
             const auto contentHeight = qMax(contentsSize.height(), button->fontMetrics.height());
-
-            size.setHeight(qMax(size.height(), qMax(minimumButtonHeight, contentHeight + 2 * verticalPadding)));
-
-            // Keep icon-only push buttons circular.
+            size.setHeight(qMax(size.height(), qMax(fieldMinimumHeight(), contentHeight + 2 * fieldVerticalPadding())));
             if (button->text.isEmpty() && !button->icon.isNull()) {
                 const auto side = qMax(size.width(), size.height());
-
                 return QSize(side, side);
             }
-
-            size.setWidth(qMax(size.width(), contentsSize.width() + 2 * horizontalPadding));
+            size.setWidth(qMax(size.width(), contentsSize.width() + 2 * odsMetric(QStringLiteral("spacingComponent6"), 20)));
         }
     }
-
     return size;
 }
 

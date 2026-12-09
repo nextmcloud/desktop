@@ -373,6 +373,28 @@ QtObject {
     readonly property int scrollBarWidth: metric("sizingComponent6", 12)
     readonly property int progressBarHeight: metric("sizingComponent4", 8)
 
+    // Scroll control geometry
+    readonly property int scrollBarHandleWidth: metric("sizingComponent4", 8)
+    readonly property int scrollBarPadding: spacingExtraSmall
+    readonly property int scrollIndicatorHandleWidth: metric("sizingComponent3", 4)
+    readonly property int scrollIndicatorWidth: scrollIndicatorHandleWidth + 2 * scrollBarPadding
+
+    // Scroll control appearance
+    readonly property color scrollBarHandle: strokeSubtle
+    readonly property color scrollBarHandleHover: textRecessive
+    readonly property color scrollBarHandlePressed: text
+    readonly property color scrollBarHandleDisabled: disabledStroke
+
+    readonly property int scrollBarFadeDelay: 450
+    readonly property int scrollBarFadeDuration: 200
+
+    // Progress bar appearance
+    readonly property color progressBarBackground: disabledBackground
+    readonly property color progressBarForeground: accent
+    readonly property color progressBarDisabledForeground: disabledAccent
+
+    readonly property int progressBarMinimumWidth: metric("sizingComponent20", 160)
+
     // Typography sizes
     readonly property int microcopyFontPixelSize:
         fontSize("microcopy-regular", 12)

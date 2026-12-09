@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.impl
-import QtQuick.Controls.Basic as BasicControls
 import QtQuick.Templates as T
 import Style
 
@@ -32,7 +31,7 @@ T.Menu {
         clip: true
         currentIndex: control.currentIndex
 
-        T.ScrollIndicator.vertical: BasicControls.ScrollIndicator {}
+        T.ScrollIndicator.vertical: ScrollIndicator {}
     }
 
     background: Rectangle {

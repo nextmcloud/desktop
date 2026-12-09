@@ -50,6 +50,9 @@
         <file>theme/NmcQuickStyle/Menu.qml</file>
         <file>theme/NmcQuickStyle/MenuItem.qml</file>
         <file>theme/NmcQuickStyle/MenuSeparator.qml</file>
+        <file>theme/NmcQuickStyle/ScrollBar.qml</file>
+        <file>theme/NmcQuickStyle/ScrollIndicator.qml</file>
+        <file>theme/NmcQuickStyle/ProgressBar.qml</file>
         <file>src/gui/ResolveConflictsDialog.qml</file>
         <file>src/gui/ConflictDelegate.qml</file>
         <file>src/gui/ConflictItemFileInfo.qml</file>
