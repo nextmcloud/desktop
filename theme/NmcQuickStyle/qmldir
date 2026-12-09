@@ -10,3 +10,14 @@ ScrollBar 2.15 ScrollBar.qml
 ScrollIndicator 2.15 ScrollIndicator.qml
 ProgressBar 2.15 ProgressBar.qml
 ToolTip 2.15 ToolTip.qml
+CheckBox 2.15 CheckBox.qml
+RadioButton 2.15 RadioButton.qml
+Switch 2.15 Switch.qml
+CheckDelegate 2.15 CheckDelegate.qml
+RadioDelegate 2.15 RadioDelegate.qml
+SwitchDelegate 2.15 SwitchDelegate.qml
+NmcCheckIndicator 2.15 NmcCheckIndicator.qml
+NmcRadioIndicator 2.15 NmcRadioIndicator.qml
+NmcSwitchIndicator 2.15 NmcSwitchIndicator.qml
+NmcDelegateContent 2.15 NmcDelegateContent.qml
+NmcDelegateBackground 2.15 NmcDelegateBackground.qml

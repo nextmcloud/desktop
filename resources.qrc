@@ -42,6 +42,14 @@
         <file>theme/Style/Style.qml</file>
         <file>theme/Style/NmcStyle.qml</file>
         <file>theme/Style/qmldir</file>
+        <file>theme/NmcQuickStyle/CheckDelegate.qml</file>
+        <file>theme/NmcQuickStyle/RadioDelegate.qml</file>
+        <file>theme/NmcQuickStyle/SwitchDelegate.qml</file>
+        <file>theme/NmcQuickStyle/NmcCheckIndicator.qml</file>
+        <file>theme/NmcQuickStyle/NmcRadioIndicator.qml</file>
+        <file>theme/NmcQuickStyle/NmcSwitchIndicator.qml</file>
+        <file>theme/NmcQuickStyle/NmcDelegateContent.qml</file>
+        <file>theme/NmcQuickStyle/NmcDelegateBackground.qml</file>
         <file>theme/NmcQuickStyle/qmldir</file>
         <file>theme/NmcQuickStyle/Button.qml</file>
         <file>theme/NmcQuickStyle/ToolButton.qml</file>
@@ -54,6 +62,9 @@
         <file>theme/NmcQuickStyle/ScrollIndicator.qml</file>
         <file>theme/NmcQuickStyle/ProgressBar.qml</file>
         <file>theme/NmcQuickStyle/ToolTip.qml</file>
+        <file>theme/NmcQuickStyle/CheckBox.qml</file>
+        <file>theme/NmcQuickStyle/RadioButton.qml</file>
+        <file>theme/NmcQuickStyle/Switch.qml</file>
         <file>src/gui/ResolveConflictsDialog.qml</file>
         <file>src/gui/ConflictDelegate.qml</file>
         <file>src/gui/ConflictItemFileInfo.qml</file>

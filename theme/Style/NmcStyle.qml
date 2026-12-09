@@ -4,7 +4,6 @@
 pragma Singleton
 
 import QtQuick
-
 import com.nextcloud.desktopclient
 
 QtObject {
@@ -22,30 +21,22 @@ QtObject {
     // Token access
     function color(token, fallback) {
         const value = colors ? colors[token] : undefined;
-        return value !== undefined && value !== null
-            ? value
-            : fallback;
+        return value !== undefined && value !== null ? value : fallback;
     }
 
     function metric(token, fallback) {
         const value = metrics ? metrics[token] : undefined;
-        return typeof value === "number" && value >= 0
-            ? value
-            : fallback;
+        return typeof value === "number" && value >= 0 ? value : fallback;
     }
 
     function fontSize(role, fallback) {
         const value = typography ? typography[role] : undefined;
-        return value && value.pixelSize > 0
-            ? value.pixelSize
-            : fallback;
+        return value && value.pixelSize > 0 ? value.pixelSize : fallback;
     }
 
     function fontWeight(role, fallback) {
         const value = typography ? typography[role] : undefined;
-        return value && value.fontWeight > 0
-            ? value.fontWeight
-            : fallback;
+        return value && value.fontWeight > 0 ? value.fontWeight : fallback;
     }
 
     function fontForRole(role) {
@@ -87,6 +78,8 @@ QtObject {
     readonly property color backgroundHover: color("coloursInteractionStatesHoverBackgroundHover", backgroundSubtle)
     readonly property color backgroundSubtleHover: color("coloursInteractionStatesHoverBackgroundSubtleHover", backgroundHover)
     readonly property color strokeHover: color("coloursInteractionStatesHoverStrokeHover", stroke)
+    readonly property color strokeSubtleHover: color("coloursInteractionStatesHoverStrokeSubtleHover", strokeHover)
+    readonly property color textHover: color("coloursInteractionStatesHoverTextHover", text)
     readonly property color textLinkHover: color("coloursInteractionStatesHoverTextLinkHover", textLink)
 
     // Pressed states
@@ -95,6 +88,8 @@ QtObject {
     readonly property color accentSecondaryPressed: color("coloursInteractionStatesPressedAccentSecondaryPressed", accentSecondary)
     readonly property color backgroundPressed: color("coloursInteractionStatesPressedBackgroundPressed", backgroundSubtle)
     readonly property color backgroundSubtlePressed: color("coloursInteractionStatesPressedBackgroundSubtlePressed", backgroundPressed)
+    readonly property color strokePressed: color("coloursInteractionStatesPressedStrokePressed", stroke)
+    readonly property color textPressed: color("coloursInteractionStatesPressedTextPressed", text)
     readonly property color textLinkPressed: color("coloursInteractionStatesPressedTextLinkPressed", textLink)
 
     // Disabled states
@@ -132,28 +127,24 @@ QtObject {
     // Semantic component colors
     readonly property color fieldBackground: background
     readonly property color fieldBorder: strokeSubtle
-
     readonly property color rowBackground: backgroundCard
     readonly property color rowBorder: strokeSubtle
-
     readonly property color rowDisabledBackground: disabledBackgroundCard
     readonly property color rowDisabledBorder: disabledStroke
-
     readonly property color selectedBackground: accentSubtle
     readonly property color selectedBorder: accent
     readonly property color selectedText: textOnAccentSubtle
 
+    // Semantic button colors
     readonly property color primaryButtonBackground: accent
     readonly property color primaryButtonHover: accentHover
     readonly property color primaryButtonPressed: accentPressed
     readonly property color primaryButtonText: textOnAccent
-
     readonly property color secondaryButtonBackground: backgroundSubtle
     readonly property color secondaryButtonHover: backgroundSubtleHover
     readonly property color secondaryButtonPressed: backgroundSubtlePressed
     readonly property color secondaryButtonBorder: strokeSubtle
     readonly property color secondaryButtonText: text
-
     readonly property color disabledButtonBackground: disabledBackground
     readonly property color disabledButtonBorder: disabledStroke
     readonly property color disabledButtonText: disabledText
@@ -172,178 +163,6 @@ QtObject {
     readonly property int radiusExtraLarge: metric("radiusExtraLarge", 32)
     readonly property int radiusExtraExtraLarge: metric("radiusExtraExtraLarge", 48)
     readonly property int radiusFull: metric("radiusFull", 999)
-
-    // Button appearance
-    function buttonBackground(variant, enabled, pressed, hovered) {
-        if (!enabled) {
-            if (variant === "primary")
-                return disabledAccent;
-            if (variant === "destructive")
-                return disabledBackground;
-            return "transparent";
-        }
-
-        switch (variant) {
-        case "primary":
-            return pressed ? accentPressed
-                : hovered ? accentHover
-                : accent;
-
-        case "destructive":
-            return pressed ? errorPressed
-                : hovered ? errorHover
-                : error;
-
-        case "tertiary":
-            return pressed ? backgroundSubtlePressed
-                : hovered ? backgroundSubtleHover
-                : "transparent";
-
-        case "secondary":
-        default:
-            return pressed ? backgroundPressed
-                : hovered ? backgroundHover
-                : "transparent";
-        }
-    }
-
-    function buttonBorder(variant, enabled, pressed, hovered) {
-        if (variant !== "secondary")
-            return "transparent";
-
-        if (!enabled)
-            return disabledStroke;
-
-        if (pressed)
-            return color("coloursInteractionStatesPressedStrokePressed", stroke);
-
-        if (hovered)
-            return strokeHover;
-
-        return stroke;
-    }
-
-    function buttonText(variant, enabled, pressed, hovered) {
-        if (!enabled) {
-            return variant === "primary"
-                ? disabledTextOnAccent
-                : disabledText;
-        }
-
-        switch (variant) {
-        case "primary":
-            return textOnAccent;
-
-        case "destructive":
-            return "#ffffff";
-
-        case "tertiary":
-            return pressed
-                ? color("coloursInteractionStatesPressedTextPressed", text)
-                : hovered
-                    ? color("coloursInteractionStatesHoverTextHover", text)
-                    : text;
-
-        case "secondary":
-        default:
-            return text;
-        }
-    }
-
-    // Button geometry
-    readonly property int pillButtonRadius: radiusFull
-    readonly property int buttonMinimumHeight: metric("sizingComponent13", 40)
-    readonly property int iconButtonSize: metric("sizingComponent13", 40)
-    readonly property int buttonHorizontalPadding: metric("spacingComponent6", 20)
-    readonly property int buttonVerticalPadding: metric("spacingComponent3", 8)
-
-    function buttonRadius(width, height) {
-        return Math.max(
-            0,
-            Math.min(
-                pillButtonRadius,
-                width / 2,
-                height / 2
-            )
-        );
-    }
-
-    // Input field geometry
-    readonly property int fieldMinimumWidth: metric("sizingComponent20", 160)
-    readonly property int fieldMinimumHeight: standardControlHeight
-    readonly property int textAreaMinimumHeight: metric("sizingComponent18", 88)
-
-    readonly property int fieldRadius: radiusSmall
-    readonly property int fieldHorizontalPadding: spacingStandard
-    readonly property int fieldVerticalPadding: spacingMedium
-
-    // Input field appearance
-    function inputBackground(enabled) {
-        return enabled
-            ? fieldBackground
-            : disabledBackground;
-    }
-
-    function inputBorder(enabled, focused, hovered) {
-        if (!enabled)
-            return disabledStroke;
-
-        if (focused)
-            return focusStrokeActive;
-
-        if (hovered)
-            return color(
-                "coloursInteractionStatesHoverStrokeSubtleHover",
-                strokeHover
-            );
-
-        return fieldBorder;
-    }
-
-    function inputText(enabled) {
-        return enabled ? text : disabledText;
-    }
-
-    function inputPlaceholder(enabled) {
-        return enabled ? textRecessive : disabledText;
-    }
-
-    // Menu geometry
-    readonly property int menuRadius: radiusSmall
-    readonly property int menuItemRadius: radiusExtraSmall
-    readonly property int menuPadding: spacingSmall
-    readonly property int menuItemMinimumHeight: standardControlHeight
-    readonly property int menuItemHorizontalPadding: spacingStandard
-    readonly property int menuItemVerticalPadding: spacingMedium
-    readonly property int menuMinimumWidth: metric("sizingComponent20", 160)
-
-    // Menu appearance
-    readonly property color menuBackground: background
-    readonly property color menuBorder: strokeSubtle
-    readonly property color menuSeparator: strokeSubtle
-
-    function menuItemBackground(enabled, pressed, highlighted, hovered) {
-        if (!enabled)
-            return "transparent";
-
-        if (pressed)
-            return accentSubtlePressed;
-
-        if (highlighted)
-            return accentSubtle;
-
-        if (hovered)
-            return backgroundHover;
-
-        return "transparent";
-    }
-
-    function menuItemText(enabled, pressed, highlighted) {
-        if (!enabled)
-            return disabledText;
-
-        return pressed || highlighted ? textOnAccentSubtle : text;
-    }
 
     // Spacing
     readonly property int spacingNone: metric("spacingComponent0", 0)
@@ -373,8 +192,186 @@ QtObject {
     readonly property int scrollBarWidth: metric("sizingComponent6", 12)
     readonly property int progressBarHeight: metric("sizingComponent4", 8)
 
+    // Button geometry
+    readonly property int pillButtonRadius: radiusFull
+    readonly property int buttonMinimumHeight: standardControlHeight
+    readonly property int iconButtonSize: standardControlHeight
+    readonly property int buttonHorizontalPadding: spacingExtraLarge
+    readonly property int buttonVerticalPadding: spacingMedium
+
+    function buttonRadius(width, height) {
+        return Math.max(0, Math.min(pillButtonRadius, width / 2, height / 2));
+    }
+
+    // Button appearance
+    function buttonBackground(variant, enabled, pressed, hovered) {
+        if (!enabled) {
+            if (variant === "primary")
+                return disabledAccent;
+            if (variant === "destructive")
+                return disabledBackground;
+            return "transparent";
+        }
+
+        switch (variant) {
+        case "primary":
+            return pressed ? accentPressed : hovered ? accentHover : accent;
+        case "destructive":
+            return pressed ? errorPressed : hovered ? errorHover : error;
+        case "tertiary":
+            return pressed ? backgroundSubtlePressed : hovered ? backgroundSubtleHover : "transparent";
+        case "secondary":
+        default:
+            return pressed ? backgroundPressed : hovered ? backgroundHover : "transparent";
+        }
+    }
+
+    function buttonBorder(variant, enabled, pressed, hovered) {
+        if (variant !== "secondary")
+            return "transparent";
+        if (!enabled)
+            return disabledStroke;
+        if (pressed)
+            return strokePressed;
+        return hovered ? strokeHover : stroke;
+    }
+
+    function buttonText(variant, enabled, pressed, hovered) {
+        if (!enabled)
+            return variant === "primary" ? disabledTextOnAccent : disabledText;
+
+        switch (variant) {
+        case "primary":
+            return textOnAccent;
+        case "destructive":
+            return "#ffffff";
+        case "tertiary":
+            return pressed ? textPressed : hovered ? textHover : text;
+        case "secondary":
+        default:
+            return text;
+        }
+    }
+
+    // Input field geometry
+    readonly property int fieldMinimumWidth: metric("sizingComponent20", 160)
+    readonly property int fieldMinimumHeight: standardControlHeight
+    readonly property int textAreaMinimumHeight: metric("sizingComponent18", 88)
+    readonly property int fieldRadius: radiusSmall
+    readonly property int fieldHorizontalPadding: spacingStandard
+    readonly property int fieldVerticalPadding: spacingMedium
+
+    // Input field appearance
+    function inputBackground(enabled) {
+        return enabled ? fieldBackground : disabledBackground;
+    }
+
+    function inputBorder(enabled, focused, hovered) {
+        if (!enabled)
+            return disabledStroke;
+        if (focused)
+            return focusStrokeActive;
+        return hovered ? strokeSubtleHover : fieldBorder;
+    }
+
+    function inputText(enabled) {
+        return enabled ? text : disabledText;
+    }
+
+    function inputPlaceholder(enabled) {
+        return enabled ? textRecessive : disabledText;
+    }
+
+    // Selection control geometry
+    readonly property int selectionIndicatorSize: compactControlHeight
+    readonly property int selectionIndicatorInset: spacingExtraSmall
+    readonly property int selectionControlPadding: spacingSmall
+    readonly property int selectionControlSpacing: spacingMedium
+    readonly property int selectionCheckMarkSize: metric("sizingComponent6", 12)
+    readonly property int selectionRadioDotSize: metric("sizingComponent5", 10)
+
+    // Selection control appearance
+    function selectionAccent(enabled, pressed, hovered) {
+        if (!enabled)
+            return disabledAccent;
+        return pressed ? accentPressed : hovered ? accentHover : accent;
+    }
+
+    function selectionBackground(enabled, pressed, hovered) {
+        if (!enabled)
+            return disabledBackground;
+        return pressed ? backgroundSubtlePressed : hovered ? backgroundSubtleHover : backgroundSubtle;
+    }
+
+    function selectionBorder(enabled, focused, hovered) {
+        if (!enabled)
+            return disabledStroke;
+        if (focused)
+            return focus;
+        return hovered ? strokeSubtleHover : strokeSubtle;
+    }
+
+    function selectionText(enabled) {
+        return enabled ? text : disabledText;
+    }
+
+    function selectionMark(enabled) {
+        return enabled ? textOnAccent : disabledTextOnAccent;
+    }
+
+    // Switch geometry
+    readonly property int switchWidth: mediumControlHeight
+    readonly property int switchHeight: compactControlHeight
+    readonly property int switchThumbSize: smallIconSize
+    readonly property int switchThumbInset: spacingExtraSmall
+
+    // Switch appearance
+    function switchTrack(checked, enabled, pressed, hovered) {
+        if (!enabled)
+            return checked ? disabledAccent : disabledBackground;
+        if (checked)
+            return selectionAccent(enabled, pressed, hovered);
+        return pressed ? stroke : hovered ? textRecessive : strokeSubtle;
+    }
+
+    function switchThumb(checked, enabled) {
+        if (!enabled)
+            return disabledTextOnAccent;
+        return checked ? textOnAccent : background;
+    }
+
+    // Menu geometry
+    readonly property int menuRadius: radiusSmall
+    readonly property int menuItemRadius: radiusExtraSmall
+    readonly property int menuPadding: spacingSmall
+    readonly property int menuItemMinimumHeight: standardControlHeight
+    readonly property int menuItemHorizontalPadding: spacingStandard
+    readonly property int menuItemVerticalPadding: spacingMedium
+    readonly property int menuMinimumWidth: fieldMinimumWidth
+
+    // Menu appearance
+    readonly property color menuBackground: background
+    readonly property color menuBorder: strokeSubtle
+    readonly property color menuSeparator: strokeSubtle
+
+    function menuItemBackground(enabled, pressed, highlighted, hovered) {
+        if (!enabled)
+            return "transparent";
+        if (pressed)
+            return accentSubtlePressed;
+        if (highlighted)
+            return accentSubtle;
+        return hovered ? backgroundHover : "transparent";
+    }
+
+    function menuItemText(enabled, pressed, highlighted) {
+        if (!enabled)
+            return disabledText;
+        return pressed || highlighted ? textOnAccentSubtle : text;
+    }
+
     // Scroll control geometry
-    readonly property int scrollBarHandleWidth: metric("sizingComponent4", 8)
+    readonly property int scrollBarHandleWidth: extraSmallIconSize
     readonly property int scrollBarPadding: spacingExtraSmall
     readonly property int scrollIndicatorHandleWidth: metric("sizingComponent3", 4)
     readonly property int scrollIndicatorWidth: scrollIndicatorHandleWidth + 2 * scrollBarPadding
@@ -384,64 +381,61 @@ QtObject {
     readonly property color scrollBarHandleHover: textRecessive
     readonly property color scrollBarHandlePressed: text
     readonly property color scrollBarHandleDisabled: disabledStroke
-
     readonly property int scrollBarFadeDelay: 450
     readonly property int scrollBarFadeDuration: 200
+
+    // Progress bar geometry
+    readonly property int progressBarMinimumWidth: fieldMinimumWidth
 
     // Progress bar appearance
     readonly property color progressBarBackground: disabledBackground
     readonly property color progressBarForeground: accent
     readonly property color progressBarDisabledForeground: disabledAccent
 
-    readonly property int progressBarMinimumWidth: metric("sizingComponent20", 160)
-
-    // Tooltip appearance
-    readonly property color toolTipBackground: text
-    readonly property color toolTipText: background
+    // Tooltip geometry
     readonly property int toolTipRadius: radiusExtraSmall
     readonly property int toolTipHorizontalPadding: spacingStandard
     readonly property int toolTipVerticalPadding: spacingMedium
     readonly property int toolTipOffset: spacingSmall
     readonly property int toolTipMargins: spacingMedium
 
+    // Tooltip appearance
+    readonly property color toolTipBackground: text
+    readonly property color toolTipText: background
+
     // Typography sizes
-    readonly property int microcopyFontPixelSize:
-        fontSize("microcopy-regular", 12)
-
-    readonly property int bodySmallFontPixelSize:
-        fontSize("body-s-regular", 14)
-
-    readonly property int bodyMediumFontPixelSize:
-        fontSize("body-m-regular", 16)
-
-    readonly property int bodyLargeFontPixelSize:
-        fontSize("body-l", 20)
-
-    readonly property int paragraphFontPixelSize:
-        fontSize("paragraph", 20)
-
-    readonly property int subtitleFontPixelSize:
-        fontSize("subtitle", 22)
-
-    readonly property int titleSmallFontPixelSize:
-        fontSize("title-s", 24)
-
-    readonly property int titleMediumFontPixelSize:
-        fontSize("title-m", 28)
-
-    readonly property int titleLargeFontPixelSize:
-        fontSize("title-l", 32)
-
-    readonly property int titleExtraLargeFontPixelSize:
-        fontSize("title-xl", 48)
-
-    readonly property int displayFontPixelSize:
-        fontSize("display", 72)
+    readonly property int microcopyFontPixelSize: fontSize("microcopy-regular", 12)
+    readonly property int bodySmallFontPixelSize: fontSize("body-s-regular", 14)
+    readonly property int bodyMediumFontPixelSize: fontSize("body-m-regular", 16)
+    readonly property int bodyLargeFontPixelSize: fontSize("body-l", 20)
+    readonly property int paragraphFontPixelSize: fontSize("paragraph", 20)
+    readonly property int subtitleFontPixelSize: fontSize("subtitle", 22)
+    readonly property int titleSmallFontPixelSize: fontSize("title-s", 24)
+    readonly property int titleMediumFontPixelSize: fontSize("title-m", 28)
+    readonly property int titleLargeFontPixelSize: fontSize("title-l", 32)
+    readonly property int titleExtraLargeFontPixelSize: fontSize("title-xl", 48)
+    readonly property int displayFontPixelSize: fontSize("display", 72)
 
     // Typography weights
-    readonly property int regularFontWeight:
-        fontWeight("body-m-regular", Font.Medium)
+    readonly property int regularFontWeight: fontWeight("body-m-regular", Font.Medium)
+    readonly property int boldFontWeight: fontWeight("body-m-bold", Font.Bold)
 
-    readonly property int boldFontWeight:
-        fontWeight("body-m-bold", Font.Bold)
+    // Delegate appearance
+    function delegateBackground(enabled, pressed, highlighted, hovered) {
+        if (!enabled)
+            return "transparent";
+        if (pressed)
+            return accentSubtlePressed;
+        if (highlighted)
+            return accentSubtle;
+        if (hovered)
+            return backgroundHover;
+        return "transparent";
+    }
+
+    function delegateText(enabled, pressed, highlighted) {
+        if (!enabled)
+            return disabledText;
+        return pressed || highlighted ? textOnAccentSubtle : text;
+    }
 }
