@@ -6,6 +6,7 @@
 
 #include <QDir>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QUrl>
 #include <QTimer>
 #include <QStorageInfo>
@@ -27,7 +28,6 @@
 #include <folderman.h>
 #include "creds/abstractcredentials.h"
 #include "networkjobs.h"
-#include "wizard/owncloudwizard.h"
 
 #ifdef BUILD_FILE_PROVIDER_MODULE
 #include "gui/macOS/fileprovider.h"
@@ -183,6 +183,8 @@ void OwncloudAdvancedSetupPage::initializePage()
     ConfigFile cfg;
     const auto overrideLocalDir = !cfg.overrideLocalDir().isEmpty();
 
+    qCInfo(lcWizard) << "localFolder BEFORE findGoodPathForNewSyncFolder:" << localFolder();
+
 #ifdef Q_OS_MACOS
     auto goodLocalFolder = localFolder();
     if (!goodLocalFolder.isEmpty()) {
@@ -192,9 +194,9 @@ void OwncloudAdvancedSetupPage::initializePage()
     auto goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(localFolder(), serverUrl(), FolderMan::GoodPathStrategy::AllowOnlyNewPath);
 #endif
     if (overrideLocalDir) {
-        ConfigFile cfg;
         goodLocalFolder = FolderMan::instance()->findGoodPathForNewSyncFolder(cfg.overrideLocalDir(), serverUrl(), FolderMan::GoodPathStrategy::AllowOverrideExistingPath);
     }
+
     wizard()->setProperty("localFolder", goodLocalFolder);
 
     // call to init label
@@ -396,8 +398,6 @@ void OwncloudAdvancedSetupPage::updateStatus()
         errorStr = spaceError;
     }
     setErrorString(errorStr);
-
-    emit completeChanged();
 }
 
 void OwncloudAdvancedSetupPage::setResolutionGuiVisible(bool value)
@@ -547,21 +547,49 @@ void OwncloudAdvancedSetupPage::slotSelectFolder()
 #else
         QDir::homePath();
 #endif
-    QString dir = QFileDialog::getExistingDirectory(nullptr, tr("Local Sync Folder"), homeDirectory);
-    if (!dir.isEmpty()) {
-        // TODO: remove when UX decision is made
-        refreshVirtualFilesAvailibility(dir);
 
-        wizard()->setProperty("localFolder", dir);
+    const QString selectedDirectory = QFileDialog::getExistingDirectory(nullptr, tr("Storage Location"), homeDirectory, QFileDialog::ShowDirsOnly);
+
+    if (selectedDirectory.isEmpty()) {
+        updateStatus();
+        return;
     }
 
-#ifdef Q_OS_MACOS
+    QString folderName = Theme::instance()->defaultClientFolder();
+
+    // defaultClientFolder() is normally just "MagentaCLOUD".
+    // In case a theme provides a path, only use the actual folder name here.
+    folderName = QDir::cleanPath(folderName);
+    const int lastSeparator = qMax(folderName.lastIndexOf(QLatin1Char('/')), folderName.lastIndexOf(QLatin1Char('\\')));
+    if (lastSeparator >= 0) {
+        folderName = folderName.mid(lastSeparator + 1);
+    }
+
+    if (folderName.isEmpty() || folderName == QLatin1String(".")) {
+        folderName = Theme::instance()->appName();
+    }
+
+    const QDir parentDirectory(selectedDirectory);
+
+    QString localSyncFolder = parentDirectory.filePath(folderName);
+    int counter = 1;
+
+    while (QFileInfo::exists(localSyncFolder)) {
+        localSyncFolder = parentDirectory.filePath(folderName + QString::number(counter));
+        ++counter;
+    }
+
+    if (!QDir().mkpath(localSyncFolder)) {
+        setErrorString(tr("Could not create local folder %1").arg(QDir::toNativeSeparators(localSyncFolder)));
+        return;
+    }
+
+    // TODO: remove when UX decision is made
+    refreshVirtualFilesAvailibility(localSyncFolder);
+
+    wizard()->setProperty("localFolder", localSyncFolder);
+
     updateStatus();
-#else
-    qint64 rSpace = _ui.rSyncEverything->isChecked() ? _rSize : _rSelectedSize;
-    QString errorStr = checkLocalSpace(rSpace);
-    setErrorString(errorStr);
-#endif
 }
 
 void OwncloudAdvancedSetupPage::slotSelectiveSyncClicked()
@@ -655,21 +683,37 @@ void OwncloudAdvancedSetupPage::slotQuotaRetrievedWithError(QNetworkReply *reply
 qint64 OwncloudAdvancedSetupPage::availableLocalSpace() const
 {
     QString localDir = localFolder();
+
+    if (localDir.isEmpty()) {
+        return -1;
+    }
+
     const auto homeDirectory =
 #ifdef Q_OS_MACOS
         Utility::getRealHomeDirectory();
 #else
         QDir::homePath();
 #endif
-    QString path = !QDir(localDir).exists() && localDir.contains(homeDirectory) ? homeDirectory : localDir;
+    QString path = !QDir(localDir).exists() && localDir.contains(homeDirectory)
+        ? homeDirectory
+        : localDir;
+
     QStorageInfo storage(QDir::toNativeSeparators(path));
 
-    return storage.bytesAvailable();
+    return storage.isValid() ? storage.bytesAvailable() : -1;
 }
 
 QString OwncloudAdvancedSetupPage::checkLocalSpace(qint64 remoteSize) const
 {
-    return (availableLocalSpace()>remoteSize) ? QString() : tr("There isn't enough free space in the local folder!");
+    const auto localSpace = availableLocalSpace();
+
+    if (localSpace < 0 || remoteSize < 0) {
+        return {};
+    }
+
+    return localSpace > remoteSize
+        ? QString()
+        : tr("There isn't enough free space in the local folder!");
 }
 
 void OwncloudAdvancedSetupPage::slotStyleChanged()
