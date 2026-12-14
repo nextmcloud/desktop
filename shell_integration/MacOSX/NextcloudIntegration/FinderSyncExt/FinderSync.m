@@ -16,6 +16,9 @@
     NSCondition *_menuIsComplete;
     os_log_t _log;
 }
+
+- (void)connectToSocketAtPath:(NSString *)socketPath;
+
 @end
 
 static os_log_t getFinderSyncLogger(void) {
@@ -68,6 +71,10 @@ static os_log_t getFinderSyncLogger(void) {
         [syncController setBadgeImage:sync label:@"Synchronizing" forBadgeIdentifier:@"NEW+SWM"];
         [syncController setBadgeImage:warning label:@"Ignored" forBadgeIdentifier:@"IGNORE+SWM"];
         [syncController setBadgeImage:error label:@"Error" forBadgeIdentifier:@"ERROR+SWM"];
+
+        _registeredDirectories = NSMutableSet.set;
+        _strings = NSMutableDictionary.dictionary;
+        _menuIsComplete = [[NSCondition alloc] init];
 
         _registeredDirectories = NSMutableSet.set;
         _strings = NSMutableDictionary.dictionary;
@@ -146,7 +153,7 @@ static os_log_t getFinderSyncLogger(void) {
         os_log_error(_log, "Local socket client not connected, cannot build menu");
         return nil;
     }
-    
+
 	FIFinderSyncController *syncController = [FIFinderSyncController defaultController];
 	NSMutableSet *rootPaths = [[NSMutableSet alloc] init];
 	[syncController.directoryURLs enumerateObjectsUsingBlock: ^(id obj, BOOL *stop) {
@@ -168,7 +175,7 @@ static os_log_t getFinderSyncLogger(void) {
 
 	NSString *paths = [self selectedPathsSeparatedByRecordSeparator];
 	[self.localSocketClient askOnSocket:paths query:@"GET_MENU_ITEMS"];
-    
+
     // Since the LocalSocketClient communicates asynchronously. wait here until the menu
     // is delivered by another thread
     [self waitForMenuToArrive];
@@ -263,6 +270,7 @@ static os_log_t getFinderSyncLogger(void) {
 	_menuItems = [[NSMutableArray alloc] init];
 	os_log_debug(_log, "Menu items reset completed");
 }
+
 - (void)addMenuItem:(NSDictionary *)item {
     os_log_debug(_log, "Adding menu item with title: %{public}@", [item valueForKey:@"text"] ?: @"(no title)");
 	[_menuItems addObject:item];
