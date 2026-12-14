@@ -189,7 +189,7 @@ struct Build: AsyncParsableCommand {
             Log.info("Crafting Nextcloud Desktop Client dependencies...")
             stopwatch.record("Nextcloud Client Dependencies Crafting")
 
-            guard await shell("\(craftCommand) --install-deps \(craftBlueprintName)") == 0 else {
+            guard await shell("\(craftCommand) --options \(craftBlueprintName).buildWithWebEngine=False --install-deps \(craftBlueprintName)") == 0 else {
                 throw MacCrafterError.craftError("Error installing dependencies.")
             }
         } else {
@@ -202,7 +202,7 @@ struct Build: AsyncParsableCommand {
             "\(craftBlueprintName).buildTests=\(buildTests ? "True" : "False")",
             "\(craftBlueprintName).buildMacOSBundle=\(disableAppBundle ? "False" : "True")",
             "\(craftBlueprintName).buildFileProviderModule=\(buildFileProviderModule ? "True" : "False")",
-            "\(craftBlueprintName).buildWithWebEngine=\(withoutWebEngine ? "False" : "True")"
+            "\(craftBlueprintName).buildWithWebEngine=False"
         ]
         
         if let overrideServerUrl {
